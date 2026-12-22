@@ -1,6 +1,24 @@
-# 銘傳大學校園系統小幫手 (McuPortalHelper)
+<div align="center">
 
-專為銘傳大學學生打造的跨平台原生桌面輔助工具（**Windows / macOS**），解決學生資訊系統常見的 Cookie / Session 錯誤（`Error_Msg.asp`），提供學生系統與 Moodle 雙環境隔離、自動登入、即時課表與成績同步，並以現代化原生介面重新整理日常校務操作體驗。
+<img src="Assets/AppIcon.png" alt="McuPortalHelper Icon" width="128" height="128" />
+
+# 銘傳大學校園系統小幫手 McuPortalHelper
+
+**專為銘傳大學學生打造的 Windows + macOS 雙平台原生校務輔助工具**
+
+*學生系統與 Moodle 雙環境 Cookie 隔離 · `Error_Msg.asp` 自動修復 · 本機加密自動登入 · 課表 / 成績 / 課程狀態即時同步 · 八項點名考勤捷徑 · 現代化原生介面*
+
+![macOS Stable](https://img.shields.io/badge/macOS_Stable-1.0.0_%5Bbuild5%5D_(stable)-2ea043?style=flat&logo=apple&logoColor=white)
+![macOS Support](https://img.shields.io/badge/macOS_Support-14.0+_%7C_SwiftUI_%2B_WebKit-0969da?style=flat)
+![Windows Stable](https://img.shields.io/badge/Windows_Stable-v1.0.7_%5Bbuild10%5D-0078d4?style=flat&logo=windows&logoColor=white)
+![Windows Tech](https://img.shields.io/badge/Windows_Tech-WinUI_3_%2B_.NET_10_%2B_WebView2-512bd4?style=flat)
+![Privacy](https://img.shields.io/badge/Privacy-DPAPI_%2F_Keychain_本機加密-d97706?style=flat)
+
+[快速下載](#-安裝方式) · [核心特色](#-核心特色) · [Windows 版](#windows-版winui-3--webview2) · [macOS 原生版](#macos-原生版swiftui--webkit) · [從原始碼建置](#-從原始碼建置) · [專案結構](#-專案結構) · [隱私聲明](#-隱私與免責聲明)
+
+</div>
+
+---
 
 | 平台 | 最新版本 | 技術架構 | 系統需求 | 下載 |
 | :--- | :--- | :--- | :--- | :--- |
