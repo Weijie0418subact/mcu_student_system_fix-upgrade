@@ -2,7 +2,9 @@
 
 一款使用 **WinUI 3 + WebView2** 打造的 Windows 桌面應用程式，專門解決銘傳大學學生資訊系統常見的 Cookie / Session 錯誤（`Error_Msg.asp`）、提供雙系統獨立環境隔離與自動登入，並以現代化的 **WinUI 3 / Material Design 3** 重新設計首頁概覽與學生系統介面。
 
-目前版本：**v1.0.7 [build10]**
+Windows 版目前版本：**v1.0.7 [build10]**
+
+macOS 原生版：**1.0.0 [build 1]**
 
 ---
 
@@ -47,7 +49,30 @@
 - **必要元件**：Microsoft Edge WebView2 Runtime。Windows 11 通常已內建；Windows 10 若尚未安裝，請由[微軟 WebView2 官網](https://developer.microsoft.com/microsoft-edge/webview2/)安裝 Evergreen Runtime。
 - **執行環境**：發布安裝檔內含 .NET 10 與 Windows App Runtime（Self-Contained），一般使用者不需另外安裝 .NET SDK。
 - **網路與帳號**：需可連線至銘傳大學學生資訊系統及 Moodle，並使用有效的校園帳號；自動登入需先於應用程式設定帳密。
-- **不支援平台**：macOS、Linux、Windows ARM64，以及不具 WebView2 Runtime 的環境。
+- **Windows 版平台限制**：不支援 Linux 與 Windows ARM64。
+
+---
+
+## 🍎 macOS 原生版本
+
+macOS 版以 **Swift、SwiftUI、WebKit** 獨立實作，不依賴 WinUI 3、.NET 或 WebView2，並依照 [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) 採用原生側邊欄、工具列、系統字體與標準控制項；macOS 26 使用 SwiftUI **Liquid Glass**，macOS 14–25 使用系統材質作為相容呈現。
+
+- **支援系統**：macOS 14 Sonoma 或更新版本；提供 Apple Silicon 與 Intel 通用版。
+- **校務入口**：學生資訊系統、Moodle、點名考勤、成績與選課課表。
+- **帳密安全**：密碼存放於 macOS 鑰匙圈；學生系統與 Moodle 使用獨立的持久化 WebKit 網站資料庫。
+- **自動登入**：可在設定中開啟帳密填入與登入；只會向對應的銘傳校務網域填入憑證。
+- **安裝檔**：前往 [macOS 1.0.0 build 1 Release](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases/tag/macos-v1.0.0-build1)，下載 `.dmg` 或 `.zip`。
+- **首次開啟**：目前安裝包採 ad-hoc 簽署、尚未使用 Developer ID 簽署及公證；若 Gatekeeper 阻擋，請在 Finder 對 App 按住 Control 點擊並選擇「打開」。
+
+### 建置 macOS 版
+
+需要 macOS 26 SDK 與 Swift 工具鏈；在專案根目錄執行：
+
+```bash
+swift build --package-path macOS --configuration release
+```
+
+GitHub Actions 會在 macOS runner 上編譯 Apple Silicon 與 Intel 版本、封裝通用 `.app`，並建立 `.dmg` 與 `.zip`。推送 `macos-v*` 標籤即可自動建立 GitHub Release。
 
 ---
 
@@ -101,6 +126,11 @@ McuPortalHelper/
 │   └── SettingsDialog.xaml*   # 帳密與偏好設定對話框
 ├── installer/
 │   └── McuPortalHelper.iss    # Inno Setup 安裝檔腳本
+├── macOS/
+│   ├── Package.swift          # Swift Package for native macOS app
+│   └── Sources/               # SwiftUI, WebKit and Keychain implementation
+├── .github/workflows/
+│   └── macos-release.yml      # Universal macOS build and release
 ├── App.xaml*                  # 應用程式進入點
 ├── MainWindow.xaml*           # VS Code 風格三層式視窗殼層與 WebView2 分頁管理
 └── McuPortalHelper.csproj     # WinUI 3 (.NET 10) 專案檔
