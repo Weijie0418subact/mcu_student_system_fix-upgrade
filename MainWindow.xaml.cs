@@ -610,6 +610,10 @@ public sealed partial class MainWindow : Window
             _studentCookieRecoveryCount = 0;
             _studentAutoLoginSubmitted = false;
             _studentLoginFailed = false;
+            if (StatusInfoBar.Title == "學生系統登入失敗")
+            {
+                StatusInfoBar.IsOpen = false;
+            }
             DashboardControl.UpdatePortalStatus(true, "學生系統：已登入", true);
 
             await ExtractCourseListFromDefaultAsync(ctx);
@@ -628,17 +632,6 @@ public sealed partial class MainWindow : Window
         else if (status == "missing_credentials")
         {
             DashboardControl.UpdatePortalStatus(true, "學生系統：未設定帳密", false);
-        }
-        else if (_studentAutoLoginSubmitted && !forceManual && hasCreds)
-        {
-            // Returned to login page after submitting once -> stop auto-login immediately to prevent lockout!
-            _studentLoginFailed = true;
-            _studentAutoLoginSubmitted = false;
-            DashboardControl.UpdatePortalStatus(true, "學生系統：登入失敗", false);
-            ShowInfoBar(
-                "學生系統登入失敗",
-                "已停止自動重試以避免帳號被鎖定。請至「設定」確認學號與密碼是否正確。",
-                InfoBarSeverity.Error);
         }
     }
 
