@@ -45,6 +45,12 @@ public sealed partial class MainWindow : Window
     private int _studentCookieRecoveryCount;
     private DateTime _studentRecoveryWindowStart = DateTime.MinValue;
 
+    // One-shot login failure guards (prevents account lockout if password in Settings is wrong)
+    private bool _studentAutoLoginSubmitted;
+    private bool _studentLoginFailed;
+    private bool _moodleAutoLoginSubmitted;
+    private bool _moodleLoginFailed;
+
     public MainWindow(SettingsService settingsService)
     {
         _settingsService = settingsService;
@@ -431,11 +437,35 @@ public sealed partial class MainWindow : Window
                 args.Kind == CoreWebView2ScriptDialogKind.Alert &&
                 IsCookieOrSessionErrorMessage(message))
             {
-                if (_settingsService.Current.AutoFixCookieErrors && TryConsumeRecoveryBudget())
+                if (_settingsService.Current.AutoFixCookieErrors && !_studentLoginFailed && TryConsumeRecoveryBudget())
                 {
                     args.Accept();
                     _ = RecoverStudentSessionAsync("已自動攔截 Cookie / Session 錯誤彈窗，清除學生系統獨立 Cookie 並重登。");
                     return;
+                }
+            }
+
+            if (IsWrongCredentialMessage(message))
+            {
+                if (ctx.Portal == PortalKind.Student)
+                {
+                    _studentLoginFailed = true;
+                    _studentAutoLoginSubmitted = false;
+                    DashboardControl.UpdatePortalStatus(true, "學生系統：帳密錯誤", false);
+                    ShowInfoBar(
+                        "學生系統登入失敗",
+                        "偵測到帳密錯誤或驗證失敗，已停止自動登入以避免帳號被鎖定。請至「設定」修正帳密後再重試。",
+                        InfoBarSeverity.Error);
+                }
+                else
+                {
+                    _moodleLoginFailed = true;
+                    _moodleAutoLoginSubmitted = false;
+                    DashboardControl.UpdatePortalStatus(false, "Moodle：帳密錯誤", false);
+                    ShowInfoBar(
+                        "Moodle 登入失敗",
+                        "偵測到帳密錯誤或驗證失敗，已停止自動登入以避免帳號被鎖定。請至「設定」修正帳密後再重試。",
+                        InfoBarSeverity.Error);
                 }
             }
 
@@ -498,6 +528,17 @@ public sealed partial class MainWindow : Window
         msg.Contains("逾時", StringComparison.OrdinalIgnoreCase) ||
         msg.Contains("請重新登入", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsWrongCredentialMessage(string msg) =>
+        msg.Contains("密碼錯誤", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("帳號錯誤", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("密碼有誤", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("帳號有誤", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("帳號或密碼", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("查無此", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("登入失敗", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("驗證失敗", StringComparison.OrdinalIgnoreCase) ||
+        msg.Contains("鎖定", StringComparison.OrdinalIgnoreCase);
+
     private bool TryConsumeRecoveryBudget()
     {
         var now = DateTime.UtcNow;
@@ -518,6 +559,10 @@ public sealed partial class MainWindow : Window
         {
             _studentMainTab.WebView.CoreWebView2.CookieManager.DeleteAllCookies();
             _hasInitialDashboardSynced = false;
+            if (!_studentLoginFailed)
+            {
+                _studentAutoLoginSubmitted = false;
+            }
             ShowInfoBar("已自動修復學生系統連線", reason, InfoBarSeverity.Success);
             await Task.Delay(150);
             _studentMainTab.WebView.CoreWebView2.Navigate(PortalScripts.StudentSystemUrl);
@@ -541,21 +586,30 @@ public sealed partial class MainWindow : Window
         var s = _settingsService.Current;
 
         var hasCreds = !string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password);
-        var shouldFill = hasCreds && (forceManual || s.StudentAutoFill);
-        var shouldSubmit = hasCreds && (forceManual || s.StudentAutoLogin);
-
         if (!hasCreds && forceManual)
         {
             ShowInfoBar("尚未設定學生系統帳密", "請先點上方「設定」輸入學號與密碼。", InfoBarSeverity.Warning);
         }
 
-        var script = PortalScripts.BuildStudentAutoLoginScript(username, password, shouldFill, shouldSubmit);
+        if (forceManual)
+        {
+            _studentLoginFailed = false;
+            _studentAutoLoginSubmitted = false;
+        }
+
+        // First probe login state safely without submitting if we already failed or already submitted once
+        var allowAutoSubmit = hasCreds && (forceManual || (s.StudentAutoLogin && !_studentLoginFailed && !_studentAutoLoginSubmitted));
+        var allowAutoFill = hasCreds && (forceManual || (s.StudentAutoFill && !_studentLoginFailed));
+
+        var script = PortalScripts.BuildStudentAutoLoginScript(username, password, allowAutoFill, allowAutoSubmit);
         var raw = await ctx.WebView.CoreWebView2.ExecuteScriptAsync(script);
         var status = ParseJsonProperty(raw, "status");
 
         if (status == "logged_in")
         {
             _studentCookieRecoveryCount = 0;
+            _studentAutoLoginSubmitted = false;
+            _studentLoginFailed = false;
             DashboardControl.UpdatePortalStatus(true, "學生系統：已登入", true);
 
             await ExtractCourseListFromDefaultAsync(ctx);
@@ -568,11 +622,23 @@ public sealed partial class MainWindow : Window
         }
         else if (status == "submitted")
         {
+            _studentAutoLoginSubmitted = true;
             DashboardControl.UpdatePortalStatus(true, "學生系統：自動登入中…", false);
         }
         else if (status == "missing_credentials")
         {
             DashboardControl.UpdatePortalStatus(true, "學生系統：未設定帳密", false);
+        }
+        else if (_studentAutoLoginSubmitted && !forceManual && hasCreds)
+        {
+            // Returned to login page after submitting once -> stop auto-login immediately to prevent lockout!
+            _studentLoginFailed = true;
+            _studentAutoLoginSubmitted = false;
+            DashboardControl.UpdatePortalStatus(true, "學生系統：登入失敗", false);
+            ShowInfoBar(
+                "學生系統登入失敗",
+                "已停止自動重試以避免帳號被鎖定。請至「設定」確認學號與密碼是否正確。",
+                InfoBarSeverity.Error);
         }
     }
 
@@ -589,20 +655,28 @@ public sealed partial class MainWindow : Window
         var s = _settingsService.Current;
         var hasCreds = !string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password);
 
-        var shouldFill = hasCreds && (forceManual || s.MoodleAutoFill);
-        var shouldSubmit = hasCreds && (forceManual || s.MoodleAutoLogin);
-
         if (!hasCreds && forceManual)
         {
             ShowInfoBar("尚未設定 Moodle 帳密", "請先點上方「設定」輸入 Moodle 帳密。", InfoBarSeverity.Warning);
         }
 
-        var script = PortalScripts.BuildMoodleAutoLoginScript(username, password, shouldFill, shouldSubmit);
+        if (forceManual)
+        {
+            _moodleLoginFailed = false;
+            _moodleAutoLoginSubmitted = false;
+        }
+
+        var allowAutoSubmit = hasCreds && (forceManual || (s.MoodleAutoLogin && !_moodleLoginFailed && !_moodleAutoLoginSubmitted));
+        var allowAutoFill = hasCreds && (forceManual || (s.MoodleAutoFill && !_moodleLoginFailed));
+
+        var script = PortalScripts.BuildMoodleAutoLoginScript(username, password, allowAutoFill, allowAutoSubmit);
         var raw = await ctx.WebView.CoreWebView2.ExecuteScriptAsync(script);
         var status = ParseJsonProperty(raw, "status");
 
         if (status == "logged_in")
         {
+            _moodleAutoLoginSubmitted = false;
+            _moodleLoginFailed = false;
             DashboardControl.UpdatePortalStatus(false, "Moodle：已登入", true);
 
             var isRootHomepage = url.Equals(PortalScripts.MoodleBaseUrl, StringComparison.OrdinalIgnoreCase)
@@ -617,15 +691,33 @@ public sealed partial class MainWindow : Window
         }
         else if (status == "submitted")
         {
+            _moodleAutoLoginSubmitted = true;
             DashboardControl.UpdatePortalStatus(false, "Moodle：自動登入中…", false);
         }
         else if (status == "login_error")
         {
+            _moodleLoginFailed = true;
+            _moodleAutoLoginSubmitted = false;
             DashboardControl.UpdatePortalStatus(false, "Moodle：帳密錯誤", false);
+            var msg = ParseJsonProperty(raw, "message") ?? "帳號或密碼錯誤";
+            ShowInfoBar(
+                "Moodle 登入失敗",
+                $"{msg}（已停止自動重試以避免帳號被鎖定，請至「設定」確認帳密）。",
+                InfoBarSeverity.Error);
         }
         else if (status == "missing_credentials")
         {
             DashboardControl.UpdatePortalStatus(false, "Moodle：未設定帳密", false);
+        }
+        else if (_moodleAutoLoginSubmitted && !forceManual && hasCreds)
+        {
+            _moodleLoginFailed = true;
+            _moodleAutoLoginSubmitted = false;
+            DashboardControl.UpdatePortalStatus(false, "Moodle：登入失敗", false);
+            ShowInfoBar(
+                "Moodle 登入失敗",
+                "已停止自動重試以避免帳號被鎖定。請至「設定」確認 Moodle 帳密是否正確。",
+                InfoBarSeverity.Error);
         }
     }
 
@@ -1189,6 +1281,10 @@ public sealed partial class MainWindow : Window
 
             if (dialog.Saved)
             {
+                _studentLoginFailed = false;
+                _studentAutoLoginSubmitted = false;
+                _moodleLoginFailed = false;
+                _moodleAutoLoginSubmitted = false;
                 await SetThemeModeAsync(_settingsService.Current.StudentTheme, save: false);
                 ShowInfoBar("設定已儲存", "帳密已透過 Windows DPAPI 加密儲存，並立即觸發雙系統自動登入。", InfoBarSeverity.Success);
 
