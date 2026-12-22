@@ -362,7 +362,8 @@ private struct ScheduleBoard: View {
                     Text(SchedulePeriod.title(for: period))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(DashboardPalette.muted)
-                        .frame(width: 64, minHeight: 52)
+                        .frame(width: 64)
+                        .frame(minHeight: 52)
                     ForEach(days, id: \.self) { day in
                         let matches = slots.filter { $0.dayIndex == day && $0.periodCode == period }
                         VStack(alignment: .leading, spacing: 4) {

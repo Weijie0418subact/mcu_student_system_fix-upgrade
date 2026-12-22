@@ -93,7 +93,7 @@ final class DashboardSyncService: NSObject, ObservableObject {
     private func fetchSchedule() async throws -> ([ScheduleSlot], String) {
         if await navigateAndWait(AppDestination.schedule.url!, timeout: 14),
            webView.url?.absoluteString.localizedCaseInsensitiveContains("sel2_CourseSchedule") == true {
-            _ = try? await evaluate(DashboardScripts.switchToBlockSchedule)
+            let _: [String: Bool]? = try? await evaluate(DashboardScripts.switchToBlockSchedule)
             for _ in 0..<18 {
                 try? await Task.sleep(for: .milliseconds(450))
                 if let result: ScheduleExtraction = try? await evaluate(DashboardScripts.extractBlockSchedule),

@@ -165,14 +165,18 @@ struct BrowserTab: Identifiable {
 final class AppModel: ObservableObject {
     @Published var selection: AppDestination? = .dashboard
     @Published var notice: AppNotice?
-    @Published var studentSession = PortalSession(kind: .student)
-    @Published var moodleSession = PortalSession(kind: .moodle)
+    @Published var studentSession: PortalSession
+    @Published var moodleSession: PortalSession
     @Published private(set) var additionalTabs: [BrowserTab] = []
     @Published private(set) var activeBrowserTabID: String?
     let dashboardSync: DashboardSyncService
     private var lastOpenedSelection: AppDestination = .dashboard
 
     init() {
+        let studentSession = PortalSession(kind: .student)
+        let moodleSession = PortalSession(kind: .moodle)
+        self.studentSession = studentSession
+        self.moodleSession = moodleSession
         UserDefaults.standard.register(defaults: [
             "student.autoFill": true,
             "student.autoLogin": true,
