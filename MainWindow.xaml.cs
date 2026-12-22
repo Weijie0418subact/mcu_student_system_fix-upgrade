@@ -363,10 +363,10 @@ public sealed partial class MainWindow : Window
 
         var url = ctx.WebView.CoreWebView2.Source ?? string.Empty;
 
-        // 1. Apply WinUI 3 Theme live
+        // Document-created scripts may run before the page DOM exists; reapply after navigation completes.
         await ApplyThemeNowAsync(ctx, _settingsService.Current.StudentTheme);
 
-        // 2. If this tab was launched to initialize att_abs/index.asp?data=1, jump directly to requested attendance subpage
+        // If this tab was launched to initialize att_abs/index.asp?data=1, jump directly to requested attendance subpage
         if (!string.IsNullOrEmpty(ctx.PendingAttendanceTarget) &&
             url.Contains("/att_abs/index.asp", StringComparison.OrdinalIgnoreCase))
         {
@@ -376,7 +376,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // 3. Auto-login & Dashboard data sync
+        // Auto-login & Dashboard data sync
         if (ctx.Portal == PortalKind.Student)
         {
             await TryAutoFillAndLoginStudentAsync(ctx, forceManual: false);
@@ -610,6 +610,10 @@ public sealed partial class MainWindow : Window
             _studentCookieRecoveryCount = 0;
             _studentAutoLoginSubmitted = false;
             _studentLoginFailed = false;
+            if (StatusInfoBar.Title == "學生系統登入失敗")
+            {
+                StatusInfoBar.IsOpen = false;
+            }
             DashboardControl.UpdatePortalStatus(true, "學生系統：已登入", true);
 
             await ExtractCourseListFromDefaultAsync(ctx);
@@ -628,17 +632,6 @@ public sealed partial class MainWindow : Window
         else if (status == "missing_credentials")
         {
             DashboardControl.UpdatePortalStatus(true, "學生系統：未設定帳密", false);
-        }
-        else if (_studentAutoLoginSubmitted && !forceManual && hasCreds)
-        {
-            // Returned to login page after submitting once -> stop auto-login immediately to prevent lockout!
-            _studentLoginFailed = true;
-            _studentAutoLoginSubmitted = false;
-            DashboardControl.UpdatePortalStatus(true, "學生系統：登入失敗", false);
-            ShowInfoBar(
-                "學生系統登入失敗",
-                "已停止自動重試以避免帳號被鎖定。請至「設定」確認學號與密碼是否正確。",
-                InfoBarSeverity.Error);
         }
     }
 
@@ -848,8 +841,9 @@ public sealed partial class MainWindow : Window
         var core = DashboardWorkerWebView.CoreWebView2;
 
         // Primary: sel2_CourseSchedule.aspx via SSO entry
-        await NavigateWorkerAndWaitAsync(PortalScripts.ScheduleEntryUrl, 14000);
-        if ((core.Source ?? string.Empty).Contains("sel2_CourseSchedule", StringComparison.OrdinalIgnoreCase))
+        var primaryNavigated = await NavigateWorkerAndWaitAsync(PortalScripts.ScheduleEntryUrl, 14000);
+        if (primaryNavigated &&
+            (core.Source ?? string.Empty).Contains("sel2_CourseSchedule", StringComparison.OrdinalIgnoreCase))
         {
             // Switch to 方塊課表 (#RadioButtonList2_1)
             await core.ExecuteScriptAsync(PortalScripts.BuildSwitchToBlockScheduleScript());
@@ -868,7 +862,11 @@ public sealed partial class MainWindow : Window
         }
 
         // Fallback: sel-5-2.asp (current semester schedule) when outside selection period
-        await NavigateWorkerAndWaitAsync(PortalScripts.FallbackScheduleUrl, 10000);
+        if (!await NavigateWorkerAndWaitAsync(PortalScripts.FallbackScheduleUrl, 10000))
+        {
+            return (slots, "本學期上課課程表 sel-5-2");
+        }
+
         await Task.Delay(300);
         var fallbackRaw = await core.ExecuteScriptAsync(PortalScripts.BuildExtractFallbackScheduleScript());
         slots = ParseScheduleSlotsJson(fallbackRaw, out _);
@@ -916,7 +914,11 @@ public sealed partial class MainWindow : Window
         var list = new List<ScoreRow>();
         var core = DashboardWorkerWebView.CoreWebView2;
 
-        await NavigateWorkerAndWaitAsync(PortalScripts.ScoreEntryUrl, 14000);
+        if (!await NavigateWorkerAndWaitAsync(PortalScripts.ScoreEntryUrl, 14000))
+        {
+            return list;
+        }
+
         await Task.Delay(350);
 
         if (!(core.Source ?? string.Empty).Contains("mcu221", StringComparison.OrdinalIgnoreCase))

@@ -45,7 +45,7 @@
 ## 📥 安裝方式
 
 1. 前往本儲存庫的 [Releases](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases) 頁面。
-2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.2.exe`。
+2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.5.exe`。
 3. 執行安裝檔並依精靈指示完成安裝即可（預設安裝至目前使用者的 `AppData\Local\Programs\McuPortalHelper`，無需系統管理員權限）。
 4. 首次開啟請點右上角「**設定**」輸入學號與密碼，儲存後即可自動登入並同步首頁概覽。
 
@@ -74,7 +74,7 @@ dotnet publish -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:Wi
 ```powershell
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\McuPortalHelper.iss
 ```
-輸出的安裝檔位於 `installer\output\McuPortalHelper-Setup-v1.0.2.exe`。
+輸出的安裝檔位於 `installer\output\McuPortalHelper-Setup-v1.0.5.exe`。
 
 ---
 
