@@ -2,7 +2,7 @@
 
 一款使用 **WinUI 3 + WebView2** 打造的 Windows 桌面應用程式，專門解決銘傳大學學生資訊系統常見的 Cookie / Session 錯誤（`Error_Msg.asp`）、提供雙系統獨立環境隔離與自動登入，並以現代化的 **WinUI 3 / Material Design 3** 重新設計首頁概覽與學生系統介面。
 
-目前版本：**v1.0.6 [build9]**
+目前版本：**v1.0.7 [build10]**
 
 ---
 
@@ -24,7 +24,10 @@
 - **課程列表與缺課燈號**：即時顯示本學期修課清單與 `🟢`／`🟡`／`🔴` 缺課狀態燈號，點擊課程可直接開啟教學大綱。
 - **點名考勤快速入口**：8 項考勤功能（一般假、預先請假、考試請假、週累計、週明細、單科請假、點名資料輸入、注意事項）一鍵直達。
 - **穩定頁面切換**：考勤頁面會在主題與介面轉換完成後顯示，降低切換選單時短暫閃現原始網頁的情況。
-- **考勤個人資訊卡**：重新整理「平時點名考勤系統」標題與登入者資訊的呈現。
+- **考勤個人資訊卡**：重新整理「平時點名考勤系統」標題與登入者資訊的呈現，並以淺藍色標示學號與姓名。
+- **完整表格主題**：統一考勤內容表格與成績摘要表格樣式；考勤假別卡片保留正確項目名稱。
+- **右下角通知**：操作與錯誤訊息以可關閉、自動消失的右下角提示顯示。
+- **淺色啟動預設**：每次開啟程式均先載入淺色模式。
 
 ### 4. 學生資訊系統與考勤系統視覺重製
 - **Material Design 3 + Bento 排版**：重新編排 `Default.asp` 首頁，移除舊版大橫幅與圖片按鈕，完整保留原本 8 大分類與下拉選單項目。
@@ -51,7 +54,7 @@
 ## 📥 安裝方式
 
 1. 前往本儲存庫的 [Releases](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases) 頁面。
-2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.6-build9.exe`。
+2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.7-build10.exe`。
 3. 執行安裝檔並依精靈指示完成安裝即可（預設安裝至目前使用者的 `AppData\Local\Programs\McuPortalHelper`，無需系統管理員權限）。
 4. 首次開啟請點右上角「**設定**」輸入學號與密碼，儲存後即可自動登入並同步首頁概覽。
 
@@ -80,7 +83,7 @@ dotnet publish -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:Wi
 ```powershell
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\McuPortalHelper.iss
 ```
-輸出的安裝檔位於 `installer\output\McuPortalHelper-Setup-v1.0.6-build9.exe`。
+輸出的安裝檔位於 `installer\output\McuPortalHelper-Setup-v1.0.7-build10.exe`。
 
 ---
 

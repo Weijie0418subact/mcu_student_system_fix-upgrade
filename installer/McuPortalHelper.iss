@@ -1,7 +1,7 @@
 #define MyAppName "銘傳大學校園系統小幫手"
 #define MyAppExeName "McuPortalHelper.exe"
-#define MyAppVersion "1.0.6"
-#define MyAppBuild "9"
+#define MyAppVersion "1.0.7"
+#define MyAppBuild "10"
 #define MyAppPublisher "MCU Portal Helper"
 #define MyAppURL "https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade"
 

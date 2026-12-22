@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
     private readonly List<PortalTabContext> _tabs = new();
     private readonly SemaphoreSlim _dialogLock = new(1, 1);
     private readonly SemaphoreSlim _dashboardSyncLock = new(1, 1);
+    private readonly DispatcherTimer _notificationTimer;
 
     private CoreWebView2Environment? _studentEnv;
     private CoreWebView2Environment? _moodleEnv;
@@ -55,6 +56,16 @@ public sealed partial class MainWindow : Window
     {
         _settingsService = settingsService;
         InitializeComponent();
+
+        _notificationTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(7)
+        };
+        _notificationTimer.Tick += (_, _) =>
+        {
+            _notificationTimer.Stop();
+            StatusInfoBar.IsOpen = false;
+        };
 
         Title = "銘傳大學校園系統小幫手";
         ExtendsContentIntoTitleBar = true;
@@ -1113,10 +1124,12 @@ public sealed partial class MainWindow : Window
 
     private void ShowInfoBar(string title, string message, InfoBarSeverity severity)
     {
+        _notificationTimer.Stop();
         StatusInfoBar.Title = title;
         StatusInfoBar.Message = message;
         StatusInfoBar.Severity = severity;
         StatusInfoBar.IsOpen = true;
+        _notificationTimer.Start();
     }
 
     // === Top Menu & Tab Event Handlers ===

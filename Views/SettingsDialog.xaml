@@ -132,7 +132,7 @@
                         Click="ClearCredentialsButton_Click" />
             </Grid>
 
-            <TextBlock Text="銘傳大學校園系統小幫手 v1.0.6 [build9]"
+            <TextBlock Text="銘傳大學校園系統小幫手 v1.0.7 [build10]"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        HorizontalAlignment="Center"

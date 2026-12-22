@@ -18,8 +18,8 @@
             <RowDefinition Height="Auto" />
             <!-- Row 2: Compact Address / Breadcrumb Bar -->
             <RowDefinition Height="Auto" />
-            <!-- Row 3: Non-intrusive InfoBar -->
-            <RowDefinition Height="Auto" />
+            <!-- Row 3: Reserved -->
+            <RowDefinition Height="0" />
             <!-- Row 4: Content Host (Dashboard + Isolated WebView2 views) -->
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -220,13 +220,6 @@
             </Grid>
         </Border>
 
-        <!-- Row 3: Non-intrusive Status / Auto-Fix Notification InfoBar -->
-        <InfoBar x:Name="StatusInfoBar"
-                 Grid.Row="3"
-                 IsOpen="False"
-                 IsClosable="True"
-                 Margin="8,4,8,4" />
-
         <!-- Row 4: Content Host (Dashboard + Isolated WebView2 controls + Hidden Sync Worker) -->
         <Grid x:Name="ContentHostGrid" Grid.Row="4">
             <views:DashboardView x:Name="DashboardControl" Visibility="Visible" />
@@ -246,6 +239,15 @@
                           Height="44"
                           HorizontalAlignment="Center"
                           VerticalAlignment="Center" />
+
+            <!-- Windows-style in-app toast notification -->
+            <InfoBar x:Name="StatusInfoBar"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     MaxWidth="460"
+                     IsOpen="False"
+                     IsClosable="True"
+                     Margin="16,16,24,24" />
         </Grid>
     </Grid>
 </Window>

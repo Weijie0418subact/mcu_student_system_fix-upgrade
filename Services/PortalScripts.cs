@@ -389,6 +389,7 @@ public static class PortalScripts
                 if (!path.includes('/att_abs/')) return;
                 doc.body.classList.add('mcu-att-m3');
                 transformAttendanceHeader(doc);
+                transformAttendanceIdentity(doc);
 
                 // Hide the ugly Top.jpg banner row completely (no top-heavy banner!)
                 const topBanner = doc.querySelector('img[src*="top.jpg" i]');
@@ -461,6 +462,7 @@ public static class PortalScripts
                     '缺課請假': { icon: '📝', desc: '事假、病假與一般缺課請假' },
                     '身心調適假': { icon: '🌿', desc: '每學期心理調適與休息請假' }
                 };
+                const optLabels = Object.keys(optMeta);
                 const centerTable = doc.querySelector('table[width="400"]');
                 if (centerTable && !centerTable.dataset.mcuBento) {
                     centerTable.dataset.mcuBento = '1';
@@ -468,9 +470,25 @@ public static class PortalScripts
                     if (links.length > 0) {
                         const grid = doc.createElement('div');
                         grid.className = 'm3-att-bento-grid';
-                        links.forEach(a => {
-                            const label = (a.innerText || '').trim();
-                            const meta = optMeta[label] || { icon: '📄', desc: '點擊進入辦理或查詢' };
+                        links.forEach((a, index) => {
+                            const image = a.querySelector('img');
+                            const input = a.querySelector('input');
+                            const cell = a.closest('td');
+                            const label = [
+                                a.innerText,
+                                a.textContent,
+                                a.getAttribute('aria-label'),
+                                a.title,
+                                image && image.alt,
+                                image && image.title,
+                                input && input.value,
+                                input && input.title,
+                                cell && cell.textContent
+                            ].map(cleanLabel).find(Boolean) || '';
+                            const knownLabel = optLabels.find(name => label.includes(name));
+                            const fallbackLabel = optLabels[index];
+                            const displayLabel = knownLabel || label || fallbackLabel || `申請／查詢項目 ${index + 1}`;
+                            const meta = optMeta[knownLabel || (!label && fallbackLabel)] || { icon: '📄', desc: '點擊進入辦理或查詢' };
                             const card = doc.createElement('a');
                             card.className = 'm3-att-bento-card';
                             card.href = a.getAttribute('href') || '#';
@@ -478,7 +496,7 @@ public static class PortalScripts
                             card.innerHTML = `
                                 <div class="m3-bento-ico">${meta.icon}</div>
                                 <div class="m3-bento-body">
-                                    <div class="m3-bento-title">${esc(label)}</div>
+                                    <div class="m3-bento-title">${esc(displayLabel)}</div>
                                     <div class="m3-bento-desc">${esc(meta.desc)}</div>
                                 </div>
                                 <span class="m3-bento-arr">→</span>
@@ -487,6 +505,24 @@ public static class PortalScripts
                         });
                         centerTable.classList.add('mcu-orig-hidden');
                         centerTable.insertAdjacentElement('afterend', grid);
+                    }
+                }
+            }
+
+            function transformAttendanceIdentity(doc) {
+                const sidebar = doc.querySelector('td[width="130"]');
+                if (!sidebar) return;
+
+                const menu = sidebar.querySelector('table');
+                const walker = doc.createTreeWalker(sidebar, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                    const text = cleanLabel(node.nodeValue);
+                    if (!text || !(/\d{8}|同學|YANG/i.test(text))) continue;
+
+                    const parent = node.parentElement;
+                    if (parent && parent.classList && (!menu || !menu.contains(parent))) {
+                        parent.classList.add('m3-att-user-identity-source');
                     }
                 }
             }
@@ -578,6 +614,9 @@ public static class PortalScripts
                     } else {
                         wrapper.remove();
                     }
+                });
+                doc.querySelectorAll('.m3-att-user-identity-source').forEach(el => {
+                    el.classList.remove('m3-att-user-identity-source');
                 });
                 doc.querySelectorAll('[data-mcu-bento]').forEach(el => delete el.dataset.mcuBento);
                 doc.body && doc.body.classList.remove('mcu-m3-home-active', 'mcu-att-m3', 'mcu-score-page', 'mcu-schedule-page');
@@ -1482,13 +1521,14 @@ public static class PortalScripts
         }
         .m3-att-user-identity {
             padding: 7px 12px;
-            background: var(--m3-surface);
-            border: 1px solid var(--m3-border);
+            background: #E0F2FE;
+            border: 1px solid #BAE6FD;
             border-radius: 10px;
-            color: var(--m3-muted);
+            color: #0284C7;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
         }
+        .m3-att-user-identity-source { color: #0284C7 !important; font-weight: 700 !important; }
         .mcu-att-original-heading { display: none !important; }
 
         body.mcu-att-m3 td[width="130"] table {
@@ -1539,6 +1579,36 @@ public static class PortalScripts
         body.mcu-att-m3 table[width="620"] > tbody { display: block; width: 100%; }
         body.mcu-att-m3 table[width="620"] > tbody > tr { display: block; width: 100%; }
         body.mcu-att-m3 table[width="620"] > tbody > tr > td { display: block; width: 100%; }
+
+        body.mcu-att-m3 table[width="620"] table {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 12px 0 !important;
+            border: 1px solid var(--m3-border) !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            border-radius: 12px !important;
+            background: var(--m3-surface) !important;
+            box-shadow: var(--m3-shadow) !important;
+        }
+        body.mcu-att-m3 table[width="620"] table td,
+        body.mcu-att-m3 table[width="620"] table th {
+            padding: 9px 11px !important;
+            border: 0 !important;
+            border-bottom: 1px solid var(--m3-border) !important;
+            color: var(--m3-text) !important;
+            background: transparent !important;
+            vertical-align: middle !important;
+        }
+        body.mcu-att-m3 table[width="620"] table tr:first-child td,
+        body.mcu-att-m3 table[width="620"] table th {
+            background: var(--m3-accent-soft) !important;
+            color: var(--m3-accent) !important;
+            font-weight: 700 !important;
+        }
+        body.mcu-att-m3 table[width="620"] table tr:nth-child(even) td {
+            background: var(--m3-surface-alt) !important;
+        }
 
         .m3-att-content-hdr {
             border-bottom: 1px solid var(--m3-border);
@@ -1613,6 +1683,35 @@ public static class PortalScripts
             box-shadow: var(--m3-shadow) !important;
         }
         table.table_green_center td { background: transparent !important; color: var(--m3-text) !important; border: none !important; }
+
+        body.mcu-score-page table {
+            border: 1px solid var(--m3-border-strong) !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            border-radius: 12px !important;
+            background: var(--m3-surface) !important;
+            box-shadow: var(--m3-shadow) !important;
+            overflow: hidden !important;
+            margin: 12px 0 18px !important;
+        }
+        body.mcu-score-page table td,
+        body.mcu-score-page table th {
+            padding: 9px 12px !important;
+            border: 0 !important;
+            border-bottom: 1px solid var(--m3-border) !important;
+            border-right: 1px solid var(--m3-border) !important;
+            color: var(--m3-text) !important;
+            background: transparent !important;
+        }
+        body.mcu-score-page table tr:first-child td,
+        body.mcu-score-page table th {
+            background: var(--m3-th-bg) !important;
+            color: var(--m3-th-text) !important;
+            font-weight: 700 !important;
+        }
+        body.mcu-score-page table tr:nth-child(even) td {
+            background: var(--m3-surface-alt) !important;
+        }
 
         /* Universal Form Controls & Data Tables */
         input[type="text"], input[type="password"], input[type="Password"],

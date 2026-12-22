@@ -16,6 +16,7 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         await Settings.LoadAsync();
+        Settings.Current.StudentTheme = McuPortalHelper.Models.StudentThemeMode.Light;
         _mainWindow = new MainWindow(Settings);
         _mainWindow.Activate();
     }
