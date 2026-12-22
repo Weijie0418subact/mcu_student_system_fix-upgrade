@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="McuPortalHelper.Views.SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="帳號與系統設定"
+    PrimaryButtonText="儲存設定"
+    CloseButtonText="取消"
+    DefaultButton="Primary"
+    PrimaryButtonClick="ContentDialog_PrimaryButtonClick">
+
+    <ScrollViewer MaxHeight="520" Padding="0,0,12,0">
+        <StackPanel Spacing="16" MinWidth="450">
+
+            <!-- Student System Section -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="🎓 銘傳學生資訊系統" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBox x:Name="StudentUserBox"
+                             Header="學號"
+                             PlaceholderText="請輸入學號（例如 12345678）" />
+                    <PasswordBox x:Name="StudentPassBox"
+                                 Header="密碼"
+                                 PlaceholderText="請輸入學生系統密碼" />
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ToggleSwitch x:Name="StudentAutoFillSwitch"
+                                      Header="自動填入帳密"
+                                      OnContent="開啟"
+                                      OffContent="關閉" />
+                        <ToggleSwitch x:Name="StudentAutoLoginSwitch"
+                                      Grid.Column="1"
+                                      Header="啟動自動登入"
+                                      OnContent="開啟"
+                                      OffContent="關閉" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Moodle Section -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="📚 銘傳 Moodle 數位學習平台" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <CheckBox x:Name="SameCredsCheckBox"
+                              Content="Moodle 與學生系統使用相同帳密"
+                              Checked="SameCredsCheckBox_Changed"
+                              Unchecked="SameCredsCheckBox_Changed" />
+                    <StackPanel x:Name="MoodleCredsPanel" Spacing="10">
+                        <TextBox x:Name="MoodleUserBox"
+                                 Header="Moodle 帳號"
+                                 PlaceholderText="請輸入 Moodle 帳號" />
+                        <PasswordBox x:Name="MoodlePassBox"
+                                     Header="Moodle 密碼"
+                                     PlaceholderText="請輸入 Moodle 密碼" />
+                    </StackPanel>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ToggleSwitch x:Name="MoodleAutoFillSwitch"
+                                      Header="自動填入帳密"
+                                      OnContent="開啟"
+                                      OffContent="關閉" />
+                        <ToggleSwitch x:Name="MoodleAutoLoginSwitch"
+                                      Grid.Column="1"
+                                      Header="啟動自動登入"
+                                      OnContent="開啟"
+                                      OffContent="關閉" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Recovery & Appearance Section -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="🛠️ 錯誤自動修復與外觀偏好" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <ToggleSwitch x:Name="AutoFixCookieSwitch"
+                                  Header="自動修復 Cookie / Session 錯誤（偵測到 Error_Msg.asp 或遺失 Session 時自動清除學生系統 Cookie 並重登）"
+                                  OnContent="開啟"
+                                  OffContent="關閉" />
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="DefaultPortalCombo"
+                                  Header="啟動預設分頁"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="🏠 首頁概覽 (Dashboard)" Tag="0" />
+                            <ComboBoxItem Content="🎓 學生資訊系統" Tag="1" />
+                            <ComboBoxItem Content="📚 Moodle 課程" Tag="2" />
+                        </ComboBox>
+                        <ComboBox x:Name="ThemeModeCombo"
+                                  Grid.Column="1"
+                                  Header="學生系統外觀主題（Moodle 維持原生）"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="☀️ 現代淺色" Tag="0" />
+                            <ComboBoxItem Content="🌙 現代深色" Tag="1" />
+                            <ComboBoxItem Content="🏛️ 原始校網" Tag="2" />
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Security Note & Clear Button -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="🔒 密碼透過 Windows DPAPI 加密儲存於本機，僅目前 Windows 使用者可解密。"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                <Button Grid.Column="1"
+                        Content="清除帳密"
+                        Click="ClearCredentialsButton_Click" />
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>
