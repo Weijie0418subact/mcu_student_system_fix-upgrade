@@ -9,7 +9,7 @@ struct McuPortalHelperMacApp: App {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 900, minHeight: 620)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
                 .tint(Color(red: 0.06, green: 0.43, blue: 0.39))
         }
         .windowResizability(.contentSize)
@@ -18,7 +18,7 @@ struct McuPortalHelperMacApp: App {
             SettingsView()
                 .environmentObject(model)
                 .frame(width: 520, height: 560)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
         }
     }
 }

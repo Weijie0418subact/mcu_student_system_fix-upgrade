@@ -113,7 +113,7 @@ enum StudentThemeScript {
           .m3-myinfo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
           .mcu-att-m3 { background:#f4f6f5!important; }
           .mcu-att-hidden-banner { display:none!important; }
-          .mcu-att-m3 body { padding:16px 20px 30px!important; }
+          body.mcu-att-m3 { padding:16px 20px 30px!important; }
           .mcu-att-m3 table { border-color:var(--m3-border)!important; }
           .mcu-att-m3 td,.mcu-att-m3 th { color:var(--m3-text)!important;
             border-color:var(--m3-border)!important; }

@@ -44,7 +44,7 @@ final class DashboardSyncService: NSObject, ObservableObject {
         defer { isSyncing = false }
 
         do {
-            guard await navigateAndWait(PortalKind.student.homeURL, timeout: 14) else {
+            guard await navigateAndWait(PortalKind.student.homeURL, timeout: 25) else {
                 throw DashboardSyncError.navigationTimedOut("學生系統首頁")
             }
             let courseResponse: CourseExtraction = try await evaluate(DashboardScripts.extractCourses)
@@ -91,7 +91,7 @@ final class DashboardSyncService: NSObject, ObservableObject {
     }
 
     private func fetchSchedule() async throws -> ([ScheduleSlot], String) {
-        if await navigateAndWait(AppDestination.schedule.url!, timeout: 14),
+        if await navigateAndWait(AppDestination.schedule.url!, timeout: 25),
            webView.url?.absoluteString.localizedCaseInsensitiveContains("sel2_CourseSchedule") == true {
             let _: [String: Bool]? = try? await evaluate(DashboardScripts.switchToBlockSchedule)
             for _ in 0..<18 {
@@ -103,7 +103,7 @@ final class DashboardSyncService: NSObject, ObservableObject {
             }
         }
 
-        guard await navigateAndWait(PortalKind.fallbackScheduleURL, timeout: 10) else {
+        guard await navigateAndWait(PortalKind.fallbackScheduleURL, timeout: 20) else {
             throw DashboardSyncError.navigationTimedOut("本學期上課課程表")
         }
         let fallback: ScheduleExtraction = try await evaluate(DashboardScripts.extractFallbackSchedule)
@@ -114,16 +114,18 @@ final class DashboardSyncService: NSObject, ObservableObject {
     }
 
     private func fetchScores() async throws -> [ScoreRow] {
-        guard await navigateAndWait(AppDestination.grades.url!, timeout: 14),
+        guard await navigateAndWait(AppDestination.grades.url!, timeout: 25),
               webView.url?.absoluteString.localizedCaseInsensitiveContains("mcu221") == true else {
             throw DashboardSyncError.navigationTimedOut("成績查詢")
         }
-        try? await Task.sleep(for: .milliseconds(350))
-        let result: ScoreExtraction = try await evaluate(DashboardScripts.extractScores)
-        guard result.found else {
-            throw DashboardSyncError.invalidPage("成績查詢")
+        for _ in 0..<18 {
+            try? await Task.sleep(for: .milliseconds(450))
+            let result: ScoreExtraction = try await evaluate(DashboardScripts.extractScores)
+            if result.found {
+                return result.rows
+            }
         }
-        return result.rows
+        throw DashboardSyncError.invalidPage("成績查詢")
     }
 
     private func navigateAndWait(_ url: URL, timeout: Double) async -> Bool {
@@ -351,18 +353,19 @@ private enum DashboardScripts {
       const rows = [];
       Array.from(table.querySelectorAll('tr')).slice(1).forEach(row => {
         const cells = Array.from(row.querySelectorAll('td')).map(cell => (cell.innerText || '').trim());
-        if (cells.length < 14) return;
+        if (cells.length < 5) return;
+        const value = index => cells[index] || '';
         rows.push({
-          category: cells[0] || '',
-          courseCode: cells[1] || '',
-          courseName: cells[2] || '',
-          credits: cells[4] || '',
-          regular: cells[5] || '',
-          midterm: cells[7] || '',
-          finalScore: cells[9] || '',
-          overAbsence: cells[11] || '',
-          semester: cells[12] || '',
-          grade: cells[13] || ''
+          category: value(0),
+          courseCode: value(1),
+          courseName: value(2),
+          credits: value(4),
+          regular: value(5),
+          midterm: value(7),
+          finalScore: value(9),
+          overAbsence: value(11),
+          semester: value(12),
+          grade: value(13)
         });
       });
       return {found: true, rows};

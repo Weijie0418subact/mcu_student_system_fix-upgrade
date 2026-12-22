@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct DashboardView: View {
@@ -182,7 +183,7 @@ struct DashboardView: View {
                             }
                             .padding(13)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                            .background(DashboardPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 14)
                                     .strokeBorder(DashboardPalette.border, lineWidth: 1)
@@ -270,7 +271,7 @@ struct DashboardView: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 98, alignment: .leading)
                         .padding(13)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                        .background(DashboardPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                         .overlay {
                             RoundedRectangle(cornerRadius: 14).strokeBorder(DashboardPalette.border, lineWidth: 1)
                         }
@@ -394,7 +395,7 @@ private struct ScheduleBoard: View {
                 Divider().overlay(DashboardPalette.border)
             }
         }
-        .background(.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(DashboardPalette.surface, in: RoundedRectangle(cornerRadius: 16))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay {
             RoundedRectangle(cornerRadius: 16).strokeBorder(DashboardPalette.border, lineWidth: 1)
@@ -452,17 +453,17 @@ private struct EmptyDashboardCard: View {
     }
 }
 
-private enum DashboardPalette {
-    static let canvas = Color(red: 0.96, green: 0.97, blue: 0.96)
-    static let surface = Color.white
-    static let ink = Color(red: 0.10, green: 0.15, blue: 0.14)
-    static let muted = Color(red: 0.34, green: 0.41, blue: 0.39)
-    static let green = Color(red: 0.18, green: 0.48, blue: 0.39)
-    static let deepGreen = Color(red: 0.08, green: 0.35, blue: 0.30)
-    static let mint = Color(red: 0.91, green: 0.96, blue: 0.94)
-    static let blue = Color(red: 0.13, green: 0.46, blue: 0.65)
-    static let amber = Color(red: 0.68, green: 0.43, blue: 0.13)
-    static let border = Color(red: 0.88, green: 0.91, blue: 0.89)
+enum DashboardPalette {
+    static let canvas = Color(nsColor: .windowBackgroundColor)
+    static let surface = Color(nsColor: .controlBackgroundColor)
+    static let ink = Color(nsColor: .labelColor)
+    static let muted = Color(nsColor: .secondaryLabelColor)
+    static let green = Color(nsColor: .systemGreen)
+    static let deepGreen = Color(nsColor: .systemGreen)
+    static let mint = Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
+    static let blue = Color(nsColor: .systemBlue)
+    static let amber = Color(nsColor: .systemOrange)
+    static let border = Color(nsColor: .separatorColor)
 }
 
 private struct DashboardCardModifier: ViewModifier {
@@ -479,7 +480,7 @@ private struct DashboardCardModifier: ViewModifier {
         } else {
             content
                 .padding(14)
-                .background(.white, in: shape)
+                .background(DashboardPalette.surface, in: shape)
                 .overlay {
                     shape.strokeBorder(DashboardPalette.border, lineWidth: 1)
                 }

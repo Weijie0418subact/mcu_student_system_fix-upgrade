@@ -46,11 +46,31 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 BrowserTabStrip(model: model)
                 Divider()
-                Group {
-                    if let session = model.activeSession {
-                        PortalBrowser(session: session)
-                    } else {
-                        DashboardView(model: model)
+                ZStack {
+                    DashboardView(model: model)
+                        .opacity(model.activeSession == nil ? 1 : 0)
+                        .allowsHitTesting(model.activeSession == nil)
+                        .accessibilityHidden(model.activeSession != nil)
+                        .zIndex(model.activeSession == nil ? 1 : 0)
+
+                    PortalBrowser(session: model.studentSession)
+                        .opacity(isActive(model.studentSession) ? 1 : 0)
+                        .allowsHitTesting(isActive(model.studentSession))
+                        .accessibilityHidden(!isActive(model.studentSession))
+                        .zIndex(isActive(model.studentSession) ? 1 : 0)
+
+                    PortalBrowser(session: model.moodleSession)
+                        .opacity(isActive(model.moodleSession) ? 1 : 0)
+                        .allowsHitTesting(isActive(model.moodleSession))
+                        .accessibilityHidden(!isActive(model.moodleSession))
+                        .zIndex(isActive(model.moodleSession) ? 1 : 0)
+
+                    ForEach(model.additionalTabs) { tab in
+                        PortalBrowser(session: tab.session)
+                            .opacity(isActive(tab.session) ? 1 : 0)
+                            .allowsHitTesting(isActive(tab.session))
+                            .accessibilityHidden(!isActive(tab.session))
+                            .zIndex(isActive(tab.session) ? 1 : 0)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -97,6 +117,10 @@ struct ContentView: View {
             .tag(destination)
             .accessibilityLabel(destination.title)
     }
+
+    private func isActive(_ session: PortalSession) -> Bool {
+        model.activeSession === session
+    }
 }
 
 private struct BrowserTabStrip: View {
@@ -137,7 +161,7 @@ private struct BrowserTabStrip: View {
                     .background { tabBackground(selected: isSelected(item.id)) }
                     .overlay {
                         RoundedRectangle(cornerRadius: 9)
-                            .strokeBorder(isSelected(item.id) ? Color.black.opacity(0.08) : .clear, lineWidth: 1)
+                            .strokeBorder(isSelected(item.id) ? Color.primary.opacity(0.08) : .clear, lineWidth: 1)
                     }
                 }
             }
@@ -145,7 +169,7 @@ private struct BrowserTabStrip: View {
             .padding(.vertical, 6)
         }
         .scrollIndicators(.hidden)
-        .background(Color(red: 0.96, green: 0.97, blue: 0.96))
+        .background(DashboardPalette.canvas)
     }
 
     private func tab(id: String, title: String, symbol: String) -> some View {
@@ -159,7 +183,7 @@ private struct BrowserTabStrip: View {
                 .background { tabBackground(selected: isSelected(id)) }
                 .overlay {
                     RoundedRectangle(cornerRadius: 9)
-                        .strokeBorder(isSelected(id) ? Color.black.opacity(0.08) : .clear, lineWidth: 1)
+                        .strokeBorder(isSelected(id) ? Color.primary.opacity(0.08) : .clear, lineWidth: 1)
                 }
         }
         .buttonStyle(.plain)
@@ -177,7 +201,7 @@ private struct BrowserTabStrip: View {
             if #available(macOS 26.0, *) {
                 shape.fill(.clear).glassEffect(.regular.interactive(), in: shape)
             } else {
-                shape.fill(.white)
+                shape.fill(DashboardPalette.surface)
             }
         } else {
             Color.clear
@@ -254,7 +278,7 @@ private struct PortalBrowser: View {
             .controlSize(.small)
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(Color.white)
+            .background(DashboardPalette.surface)
 
             Divider()
             if session.isLoading {

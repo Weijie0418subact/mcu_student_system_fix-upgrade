@@ -187,7 +187,9 @@ final class AppModel: ObservableObject {
         ])
         if let saved = UserDefaults.standard.string(forKey: "default.destination"),
            let destination = AppDestination(rawValue: saved) {
-            selection = destination
+            let launchDestination = destination.portal?.destination ?? destination
+            selection = launchDestination
+            lastOpenedSelection = launchDestination
         }
         dashboardSync = DashboardSyncService(websiteDataStore: studentSession.websiteDataStore)
         dashboardSync.onNotice = { [weak self] title, message, isError in
@@ -210,11 +212,6 @@ final class AppModel: ObservableObject {
         }
         studentSession.loadIfNeeded()
         moodleSession.loadIfNeeded()
-        if let selection, selection != .dashboard {
-            DispatchQueue.main.async { [weak self] in
-                self?.selectionDidChange(selection)
-            }
-        }
     }
 
     var activeSession: PortalSession? {

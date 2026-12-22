@@ -48,7 +48,7 @@ struct SettingsView: View {
                     Text("Moodle 課程").tag(AppDestination.moodle.rawValue)
                 }
                 Toggle("自動修復學生系統 Cookie 錯誤", isOn: $autoFixCookieErrors)
-                Label("整個 App 與校務網頁固定使用淺色模式；學生系統套用現代化淺色介面。", systemImage: "sun.max.fill")
+                Label("App 介面使用深色外觀；所有校務與 Moodle 網頁固定使用淺色模式。", systemImage: "moon.fill")
                     .foregroundStyle(.secondary)
             }
 
