@@ -192,7 +192,10 @@ final class AppModel: ObservableObject {
             selection = launchDestination
             lastOpenedSelection = launchDestination
         }
-        dashboardSync = DashboardSyncService(websiteDataStore: studentSession.websiteDataStore)
+        dashboardSync = DashboardSyncService(
+            websiteDataStore: studentSession.websiteDataStore,
+            primaryWebView: studentSession.webView
+        )
         dashboardSync.onNotice = { [weak self] title, message, isError in
             self?.showNotice(title: title, message: message, isError: isError)
         }

@@ -11,15 +11,16 @@ final class DashboardSyncService: NSObject, ObservableObject {
     var onNotice: ((String, String, Bool) -> Void)?
 
     private let webView: WKWebView
+    private weak var primaryWebView: WKWebView?
     private let cacheURL: URL
     private var navigationContinuation: CheckedContinuation<Bool, Never>?
     private var navigationTimeoutTask: Task<Void, Never>?
-    private var pendingNavigation: WKNavigation?
 
-    init(websiteDataStore: WKWebsiteDataStore) {
+    init(websiteDataStore: WKWebsiteDataStore, primaryWebView: WKWebView? = nil) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = websiteDataStore
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 900), configuration: configuration)
+        self.primaryWebView = primaryWebView
 
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("McuPortalHelper", isDirectory: true)
@@ -35,6 +36,7 @@ final class DashboardSyncService: NSObject, ObservableObject {
 
         super.init()
         webView.navigationDelegate = self
+        webView.uiDelegate = self
     }
 
     func syncNow() async {
@@ -44,10 +46,7 @@ final class DashboardSyncService: NSObject, ObservableObject {
         defer { isSyncing = false }
 
         do {
-            guard await navigateAndWait(PortalKind.student.homeURL, timeout: 25) else {
-                throw DashboardSyncError.navigationTimedOut("學生系統首頁")
-            }
-            let courseResponse: CourseExtraction = try await evaluate(DashboardScripts.extractCourses)
+            let courseResponse = try await fetchCourses()
             guard courseResponse.loggedIn else {
                 throw DashboardSyncError.notLoggedIn
             }
@@ -90,6 +89,20 @@ final class DashboardSyncService: NSObject, ObservableObject {
         }
     }
 
+    private func fetchCourses() async throws -> CourseExtraction {
+        if let primaryWebView,
+           primaryWebView.url?.lastPathComponent.localizedCaseInsensitiveCompare("default.asp") == .orderedSame,
+           let extracted: CourseExtraction = try? await evaluate(DashboardScripts.extractCourses, in: primaryWebView),
+           extracted.loggedIn {
+            return extracted
+        }
+
+        guard await navigateAndWait(PortalKind.student.homeURL, timeout: 25) else {
+            throw DashboardSyncError.navigationTimedOut("學生系統首頁")
+        }
+        return try await evaluate(DashboardScripts.extractCourses)
+    }
+
     private func fetchSchedule() async throws -> ([ScheduleSlot], String) {
         if await navigateAndWait(AppDestination.schedule.url!, timeout: 25),
            webView.url?.absoluteString.localizedCaseInsensitiveContains("sel2_CourseSchedule") == true {
@@ -129,13 +142,13 @@ final class DashboardSyncService: NSObject, ObservableObject {
     }
 
     private func navigateAndWait(_ url: URL, timeout: Double) async -> Bool {
-        await withCheckedContinuation { continuation in
+        webView.stopLoading()
+        return await withCheckedContinuation { continuation in
             navigationContinuation = continuation
-            guard let navigation = webView.load(URLRequest(url: url)) else {
+            guard webView.load(URLRequest(url: url)) != nil else {
                 finishNavigation(success: false)
                 return
             }
-            pendingNavigation = navigation
             navigationTimeoutTask = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(timeout))
                 guard let self, self.navigationContinuation != nil else { return }
@@ -147,15 +160,15 @@ final class DashboardSyncService: NSObject, ObservableObject {
     private func finishNavigation(success: Bool) {
         navigationTimeoutTask?.cancel()
         navigationTimeoutTask = nil
-        pendingNavigation = nil
         let continuation = navigationContinuation
         navigationContinuation = nil
         continuation?.resume(returning: success)
     }
 
-    private func evaluate<T: Decodable>(_ script: String) async throws -> T {
+    private func evaluate<T: Decodable>(_ script: String, in targetWebView: WKWebView? = nil) async throws -> T {
+        let activeWebView = targetWebView ?? webView
         let value: Any = try await withCheckedThrowingContinuation { continuation in
-            webView.evaluateJavaScript(script) { result, error in
+            activeWebView.evaluateJavaScript(script) { result, error in
                 if let error {
                     continuation.resume(throwing: error)
                 } else if let result {
@@ -190,14 +203,14 @@ final class DashboardSyncService: NSObject, ObservableObject {
     }
 }
 
-extension DashboardSyncService: WKNavigationDelegate {
+extension DashboardSyncService: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard navigation === pendingNavigation else { return }
+        guard navigationContinuation != nil else { return }
         guard let url = webView.url else {
             finishNavigation(success: false)
             return
         }
-        if url.lastPathComponent.localizedCaseInsensitiveCompare("Default_AspNet.asp") == .orderedSame {
+        if url.absoluteString.localizedCaseInsensitiveContains("Default_AspNet.asp") {
             return
         }
         let failedPage = url.absoluteString.localizedCaseInsensitiveContains("Error_Msg.asp")
@@ -209,7 +222,10 @@ extension DashboardSyncService: WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
-        guard navigation === pendingNavigation else { return }
+        guard navigationContinuation != nil else { return }
+        if Self.isIgnorableRedirectError(error) {
+            return
+        }
         finishNavigation(success: false)
     }
 
@@ -218,8 +234,50 @@ extension DashboardSyncService: WKNavigationDelegate {
         didFail navigation: WKNavigation!,
         withError error: Error
     ) {
-        guard navigation === pendingNavigation else { return }
+        guard navigationContinuation != nil else { return }
+        if Self.isIgnorableRedirectError(error) {
+            return
+        }
         finishNavigation(success: false)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        completionHandler()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        completionHandler(true)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        completionHandler(defaultText)
+    }
+
+    private static func isIgnorableRedirectError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+            return true
+        }
+        if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 {
+            return true
+        }
+        return false
     }
 }
 
