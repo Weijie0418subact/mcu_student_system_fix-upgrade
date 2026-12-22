@@ -181,6 +181,7 @@ final class AppModel: ObservableObject {
             "student.autoFill": true,
             "student.autoLogin": true,
             "moodle.autoFill": true,
+            "moodle.autoFillPassword": false,
             "moodle.autoLogin": true,
             "credentials.useSameForMoodle": true,
             "student.autoFixCookieErrors": true

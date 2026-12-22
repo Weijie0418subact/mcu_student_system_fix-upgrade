@@ -57,7 +57,7 @@ jobs:
             <key>CFBundleDisplayName</key><string>銘傳校務助手</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>1.0.0</string>
-            <key>CFBundleVersion</key><string>3</string>
+            <key>CFBundleVersion</key><string>4</string>
             <key>LSMinimumSystemVersion</key><string>14.0</string>
             <key>NSHighResolutionCapable</key><true/>
             <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
@@ -85,17 +85,17 @@ jobs:
           codesign --force --deep --sign - dist/McuPortalHelper.app
           lipo -info dist/McuPortalHelper.app/Contents/MacOS/McuPortalHelper
           ditto -c -k --sequesterRsrc --keepParent dist/McuPortalHelper.app \
-            dist/McuPortalHelper-macOS-1.0.0-build3-universal.zip
+            dist/McuPortalHelper-macOS-1.0.0-build4-universal.zip
           hdiutil create -volname "銘傳校務助手" -srcfolder dist/McuPortalHelper.app \
-            -ov -format UDZO dist/McuPortalHelper-macOS-1.0.0-build3-universal.dmg
+            -ov -format UDZO dist/McuPortalHelper-macOS-1.0.0-build4-universal.dmg
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: macos-universal-1.0.0-build3
+          name: macos-universal-1.0.0-build4
           path: |
-            dist/McuPortalHelper-macOS-1.0.0-build3-universal.zip
-            dist/McuPortalHelper-macOS-1.0.0-build3-universal.dmg
+            dist/McuPortalHelper-macOS-1.0.0-build4-universal.zip
+            dist/McuPortalHelper-macOS-1.0.0-build4-universal.dmg
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -104,8 +104,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/McuPortalHelper-macOS-1.0.0-build3-universal.zip \
-            dist/McuPortalHelper-macOS-1.0.0-build3-universal.dmg \
+            dist/McuPortalHelper-macOS-1.0.0-build4-universal.zip \
+            dist/McuPortalHelper-macOS-1.0.0-build4-universal.dmg \
             --repo "$GITHUB_REPOSITORY" \
-            --title "McuPortalHelper macOS 1.0.0 [build 3]" \
-            --notes "Native SwiftUI macOS app for Apple Silicon and Intel Macs. Includes synchronized courses, weekly timetable and grades; light student portal, attendance, Moodle, grades and schedule web pages; dark native app interface; eight attendance shortcuts; persistent student/Moodle tabs; reliable login detection and isolated sessions. Requires macOS 14 or later. Uses Liquid Glass on macOS 26 and system materials on earlier supported releases. The app is ad-hoc signed and not notarized; Gatekeeper may require opening it via Finder's Open command."
+            --title "McuPortalHelper macOS 1.0.0 [build 4]" \
+            --notes "Native SwiftUI macOS app for Apple Silicon and Intel Macs. Includes synchronized courses, weekly timetable and grades; light student portal, attendance, Moodle, grades and schedule web pages; dark native app interface; eight attendance shortcuts; persistent student/Moodle tabs; correct student login detection; Moodle username-only autofill by default with manual password entry, plus optional saved-password autofill. Requires macOS 14 or later. Uses Liquid Glass on macOS 26 and system materials on earlier supported releases. The app is ad-hoc signed and not notarized; Gatekeeper may require opening it via Finder's Open command."

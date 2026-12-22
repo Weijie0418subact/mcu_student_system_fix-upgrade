@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("student.autoFill") private var studentAutoFill = true
     @AppStorage("student.autoLogin") private var studentAutoLogin = true
     @AppStorage("moodle.autoFill") private var moodleAutoFill = true
+    @AppStorage("moodle.autoFillPassword") private var moodleAutoFillPassword = false
     @AppStorage("moodle.autoLogin") private var moodleAutoLogin = true
     @AppStorage("student.autoFixCookieErrors") private var autoFixCookieErrors = true
     @AppStorage("default.destination") private var defaultDestination = AppDestination.dashboard.rawValue
@@ -37,8 +38,15 @@ struct SettingsView: View {
                     SecureField("Moodle 密碼（儲存於鑰匙圈）", text: $moodlePassword)
                         .textContentType(.password)
                 }
-                Toggle("自動填入帳密", isOn: $moodleAutoFill)
+                Toggle("自動填入學號", isOn: $moodleAutoFill)
+                Toggle("自動填入密碼", isOn: $moodleAutoFillPassword)
+                if !moodleAutoFillPassword {
+                    Text("Moodle 會自動填入學號，密碼留給你手動輸入。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Toggle("啟動時自動登入", isOn: $moodleAutoLogin)
+                    .disabled(!moodleAutoFillPassword)
             }
 
             Section("啟動與修復") {

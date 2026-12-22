@@ -227,7 +227,7 @@ private enum DashboardScripts {
     static let extractCourses = #"""
     (() => {
       const outer = document.querySelector('table#___01');
-      const logout = outer?.querySelector('a[href*="Default_LogOut.asp" i]');
+      const logout = document.querySelector('a[href*="Default_LogOut.asp" i]');
       const clean = value => (value || '').replace(/[\u00A0\u3000\s]+/g, ' ').trim();
       const loginCell = outer?.querySelector('td[background*="login_bg" i]');
       const greetingLines = (loginCell?.textContent || '').split(/\r?\n/).map(clean).filter(Boolean);

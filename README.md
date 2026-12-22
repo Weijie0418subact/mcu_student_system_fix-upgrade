@@ -4,7 +4,7 @@
 
 Windows 版目前版本：**v1.0.7 [build10]**
 
-macOS 原生版：**1.0.0 [build 3]**
+macOS 原生版：**1.0.0 [build 4]**
 
 ---
 
@@ -63,11 +63,12 @@ macOS 版以 **Swift、SwiftUI、WebKit** 獨立實作，不依賴 WinUI 3、.NE
 - **深色原生介面、淺色網頁**：App、側邊欄、設定與概覽採深色外觀；學生系統、考勤、成績、課表及 Moodle 網頁固定以淺色呈現。
 - **現代淺色頁面**：將 Windows 版學生首頁 Bento 版面、登入區、課程狀態、公告／校園連結、考勤導覽與請假卡片，以及成績／課表表格樣式移植至 macOS WebKit。
 - **原生概覽**：卡片式課程、當日課程、週課表、成績與考勤捷徑；學生系統與 Moodle 分頁常駐，切換時保留登入與頁面狀態。
-- **登入與同步**：修正自動登入後未能確認登入狀態、因而略過概覽同步的問題；啟動時不再重複導覽取消首頁載入，並延長校務頁面載入等待。
+- **登入與同步**：以全頁面登出標記確認學生系統登入，避免因標記不在課程表容器內而誤判未登入；等待課表／成績表載入完成後再擷取。
+- **Moodle 登入**：預設只自動填入學號，密碼留給使用者手動輸入；可在設定中另行啟用密碼填入與自動登入，避免錯誤的共用密碼造成登入失敗。
 - **錯誤修復**：有限次數自動修復學生系統 `Error_Msg.asp` Cookie/Session 問題，避免無限重試。
 - **帳密安全**：密碼存放於 macOS 鑰匙圈；學生系統與 Moodle 使用獨立的持久化 WebKit 網站資料庫。
 - **自動登入**：可在設定中開啟帳密填入與登入；只會向對應的銘傳校務網域填入憑證。
-- **安裝檔**：前往 [macOS 1.0.0 build 3 Release](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases/tag/macos-v1.0.0-build3)，下載 `.dmg` 或 `.zip`。
+- **安裝檔**：前往 [macOS 1.0.0 build 4 Release](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases/tag/macos-v1.0.0-build4)，下載 `.dmg` 或 `.zip`。
 - **首次開啟**：目前安裝包採 ad-hoc 簽署、尚未使用 Developer ID 簽署及公證；若 Gatekeeper 阻擋，請在 Finder 對 App 按住 Control 點擊並選擇「打開」。
 
 ### 建置 macOS 版
@@ -86,7 +87,7 @@ GitHub Actions 會先測試資料解析，再編譯 Apple Silicon 與 Intel 版�
 ## 📥 安裝方式
 
 1. 前往本儲存庫的 [Releases](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases) 頁面。
-2. Windows 下載 `McuPortalHelper-Setup-v1.0.7-build10.exe`；macOS 下載最新 `McuPortalHelper-macOS-1.0.0-build3-universal.dmg` 或 `.zip`。
+2. Windows 下載 `McuPortalHelper-Setup-v1.0.7-build10.exe`；macOS 下載最新 `McuPortalHelper-macOS-1.0.0-build4-universal.dmg` 或 `.zip`。
 3. 執行安裝檔並依精靈指示完成安裝即可（預設安裝至目前使用者的 `AppData\Local\Programs\McuPortalHelper`，無需系統管理員權限）。
 4. 首次開啟請點右上角「**設定**」輸入學號與密碼，儲存後即可自動登入並同步首頁概覽。
 

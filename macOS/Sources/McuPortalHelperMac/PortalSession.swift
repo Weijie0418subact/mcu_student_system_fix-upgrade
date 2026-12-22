@@ -135,20 +135,21 @@ final class PortalSession: NSObject, ObservableObject {
         let credentialPortal: PortalKind = kind == .moodle && !shared ? .moodle : .student
         let username = defaults.string(forKey: usernameKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let password = CredentialStore.password(for: credentialPortal) ?? ""
-        let hasCredentials = !username.isEmpty && !password.isEmpty
+        let hasUsername = !username.isEmpty
+        let hasPassword = !password.isEmpty
         let autoFill = force || defaults.bool(forKey: "\(kind.rawValue).autoFill")
+        let autoFillPassword = kind == .moodle
+            ? defaults.bool(forKey: "moodle.autoFillPassword")
+            : autoFill
         let autoLogin = force || defaults.bool(forKey: "\(kind.rawValue).autoLogin")
+        let canFillCredentials = hasUsername &&
+            (kind == .moodle && !autoFillPassword || hasPassword)
 
-        if !hasCredentials && force {
+        if !canFillCredentials && force {
             loginStatus = "尚未設定帳密"
             onNotice?("尚未設定帳密", "請先在設定中輸入\(kind.title)帳號與密碼。", true)
             return
         }
-        guard !hasCredentials || autoFill else {
-            loginStatus = "自動填入已停用"
-            return
-        }
-        guard force || !loginFailed else { return }
         guard isTrustedPortal(webView.url) else { return }
 
         let userJSON = Self.javascriptLiteral(username)
@@ -160,7 +161,9 @@ final class PortalSession: NSObject, ObservableObject {
           if (credentialError) return {status: 'invalidCredentials', message: credentialError[0]};
           const logout = document.querySelector('a[href*="Default_LogOut.asp" i], a[href*="logout.php"]');
           if (logout || document.querySelector('.usermenu .userbutton')) return {status: 'loggedIn'};
-          if (!\(hasCredentials ? "true" : "false")) return {status: 'missingCredentials'};
+          if (\(loginFailed && !force ? "true" : "false")) return {status: 'loginFailed'};
+          if (!\(canFillCredentials ? "true" : "false")) return {status: 'missingCredentials'};
+          if (!\(autoFill ? "true" : "false")) return {status: 'autoFillDisabled'};
           const form = document.querySelector('form[name="f"], form#login');
           const user = document.getElementById('id1') ||
             document.querySelector('input[name="t_tea_no"], form#login input[name="username"]');
@@ -169,19 +172,21 @@ final class PortalSession: NSObject, ObservableObject {
           if (!form || !user || !pass) return {status: 'notLoginPage'};
           if (\(didAttemptAutomaticLogin ? "true" : "false")) return {status: 'pending'};
           user.value = \(userJSON);
-          pass.value = \(passwordJSON);
-          for (const input of [user, pass]) {
-            input.dispatchEvent(new Event('input', {bubbles: true}));
-            input.dispatchEvent(new Event('change', {bubbles: true}));
+          user.dispatchEvent(new Event('input', {bubbles: true}));
+          user.dispatchEvent(new Event('change', {bubbles: true}));
+          if (\(autoFillPassword ? "true" : "false")) {
+            pass.value = \(passwordJSON);
+            pass.dispatchEvent(new Event('input', {bubbles: true}));
+            pass.dispatchEvent(new Event('change', {bubbles: true}));
           }
-          if (\(autoLogin ? "true" : "false")) {
+          if (\(autoLogin ? "true" : "false") && \(autoFillPassword ? "true" : "false")) {
             setTimeout(() => {
               if (typeof window.gosubmit === 'function') window.gosubmit();
               else form.requestSubmit ? form.requestSubmit() : form.submit();
             }, 120);
             return {status: 'submitted'};
           }
-          return {status: 'filled'};
+          return {status: \(autoFillPassword ? "'filled'" : "'usernameFilled'")};
         })()
         """
 
@@ -217,6 +222,13 @@ final class PortalSession: NSObject, ObservableObject {
                     self.loginStatus = "正在確認登入…"
                 case "missingCredentials":
                     self.loginStatus = "尚未設定帳密"
+                case "autoFillDisabled":
+                    self.loginStatus = "自動填入已停用"
+                case "loginFailed":
+                    break
+                case "usernameFilled":
+                    self.didNotifyAuthentication = false
+                    self.loginStatus = "已填入學號，請手動輸入密碼"
                 case "filled":
                     self.didNotifyAuthentication = false
                     self.loginStatus = "帳密已填入"
