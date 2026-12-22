@@ -22,3 +22,9 @@ Desktop.ini
 # Local user settings / WebView2 profiles (never commit credentials)
 settings.json
 Profiles/
+
+# Swift package and macOS app bundle outputs
+macOS/.build/
+macOS/.swiftpm/
+*.app/
+*.dmg
