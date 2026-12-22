@@ -300,7 +300,6 @@ public sealed partial class MainWindow : Window
 
         core.NavigationStarting += (_, args) => OnNavigationStarting(ctx, args);
         core.NavigationCompleted += async (_, args) => await OnNavigationCompletedAsync(ctx, args);
-        core.FrameNavigationCompleted += async (_, _) => await OnFrameNavigationCompletedAsync(ctx);
         core.SourceChanged += (_, _) =>
         {
             if (GetSelectedTabContext() == ctx) UpdateActiveTabUi();
@@ -363,10 +362,7 @@ public sealed partial class MainWindow : Window
 
         var url = ctx.WebView.CoreWebView2.Source ?? string.Empty;
 
-        // 1. Apply WinUI 3 Theme live
-        await ApplyThemeNowAsync(ctx, _settingsService.Current.StudentTheme);
-
-        // 2. If this tab was launched to initialize att_abs/index.asp?data=1, jump directly to requested attendance subpage
+        // If this tab was launched to initialize att_abs/index.asp?data=1, jump directly to requested attendance subpage
         if (!string.IsNullOrEmpty(ctx.PendingAttendanceTarget) &&
             url.Contains("/att_abs/index.asp", StringComparison.OrdinalIgnoreCase))
         {
@@ -376,7 +372,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // 3. Auto-login & Dashboard data sync
+        // Auto-login & Dashboard data sync
         if (ctx.Portal == PortalKind.Student)
         {
             await TryAutoFillAndLoginStudentAsync(ctx, forceManual: false);
@@ -384,14 +380,6 @@ public sealed partial class MainWindow : Window
         else if (ctx.Portal == PortalKind.Moodle)
         {
             await TryAutoFillAndLoginMoodleAsync(ctx, forceManual: false);
-        }
-    }
-
-    private async Task OnFrameNavigationCompletedAsync(PortalTabContext ctx)
-    {
-        if (_settingsService.Current.StudentTheme != StudentThemeMode.Original)
-        {
-            await ApplyThemeNowAsync(ctx, _settingsService.Current.StudentTheme);
         }
     }
 
@@ -848,8 +836,9 @@ public sealed partial class MainWindow : Window
         var core = DashboardWorkerWebView.CoreWebView2;
 
         // Primary: sel2_CourseSchedule.aspx via SSO entry
-        await NavigateWorkerAndWaitAsync(PortalScripts.ScheduleEntryUrl, 14000);
-        if ((core.Source ?? string.Empty).Contains("sel2_CourseSchedule", StringComparison.OrdinalIgnoreCase))
+        var primaryNavigated = await NavigateWorkerAndWaitAsync(PortalScripts.ScheduleEntryUrl, 14000);
+        if (primaryNavigated &&
+            (core.Source ?? string.Empty).Contains("sel2_CourseSchedule", StringComparison.OrdinalIgnoreCase))
         {
             // Switch to 方塊課表 (#RadioButtonList2_1)
             await core.ExecuteScriptAsync(PortalScripts.BuildSwitchToBlockScheduleScript());
@@ -868,7 +857,11 @@ public sealed partial class MainWindow : Window
         }
 
         // Fallback: sel-5-2.asp (current semester schedule) when outside selection period
-        await NavigateWorkerAndWaitAsync(PortalScripts.FallbackScheduleUrl, 10000);
+        if (!await NavigateWorkerAndWaitAsync(PortalScripts.FallbackScheduleUrl, 10000))
+        {
+            return (slots, "本學期上課課程表 sel-5-2");
+        }
+
         await Task.Delay(300);
         var fallbackRaw = await core.ExecuteScriptAsync(PortalScripts.BuildExtractFallbackScheduleScript());
         slots = ParseScheduleSlotsJson(fallbackRaw, out _);
@@ -916,7 +909,11 @@ public sealed partial class MainWindow : Window
         var list = new List<ScoreRow>();
         var core = DashboardWorkerWebView.CoreWebView2;
 
-        await NavigateWorkerAndWaitAsync(PortalScripts.ScoreEntryUrl, 14000);
+        if (!await NavigateWorkerAndWaitAsync(PortalScripts.ScoreEntryUrl, 14000))
+        {
+            return list;
+        }
+
         await Task.Delay(350);
 
         if (!(core.Source ?? string.Empty).Contains("mcu221", StringComparison.OrdinalIgnoreCase))
