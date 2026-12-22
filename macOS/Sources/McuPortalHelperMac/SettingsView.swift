@@ -9,6 +9,8 @@ struct SettingsView: View {
     @AppStorage("student.autoLogin") private var studentAutoLogin = true
     @AppStorage("moodle.autoFill") private var moodleAutoFill = true
     @AppStorage("moodle.autoLogin") private var moodleAutoLogin = true
+    @AppStorage("student.autoFixCookieErrors") private var autoFixCookieErrors = true
+    @AppStorage("default.destination") private var defaultDestination = AppDestination.dashboard.rawValue
 
     @State private var studentPassword = ""
     @State private var moodlePassword = ""
@@ -37,6 +39,17 @@ struct SettingsView: View {
                 }
                 Toggle("自動填入帳密", isOn: $moodleAutoFill)
                 Toggle("啟動時自動登入", isOn: $moodleAutoLogin)
+            }
+
+            Section("啟動與修復") {
+                Picker("啟動時開啟", selection: $defaultDestination) {
+                    Text("首頁概覽").tag(AppDestination.dashboard.rawValue)
+                    Text("學生資訊系統").tag(AppDestination.student.rawValue)
+                    Text("Moodle 課程").tag(AppDestination.moodle.rawValue)
+                }
+                Toggle("自動修復學生系統 Cookie 錯誤", isOn: $autoFixCookieErrors)
+                Label("整個 App 與校務網頁固定使用淺色模式；學生系統套用現代化淺色介面。", systemImage: "sun.max.fill")
+                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -70,8 +83,9 @@ struct SettingsView: View {
             if !useSameCredentials {
                 try CredentialStore.save(password: moodlePassword, for: .moodle)
             }
+            model.credentialsDidChange()
             saveError = nil
-            model.showNotice(title: "設定已儲存", message: "密碼已安全儲存於 macOS 鑰匙圈。")
+            model.showNotice(title: "設定已儲存", message: "密碼已安全儲存，並已依新設定重新載入校務系統。")
         } catch {
             saveError = error.localizedDescription
         }

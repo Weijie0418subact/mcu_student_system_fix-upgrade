@@ -7,24 +7,34 @@ import SwiftUI
 final class PortalSession: NSObject, ObservableObject {
     let kind: PortalKind
     let webView: WKWebView
+    let websiteDataStore: WKWebsiteDataStore
 
     @Published private(set) var isLoading = false
     @Published private(set) var pageTitle = ""
     @Published private(set) var loginStatus = "尚未連線"
+    @Published private(set) var currentURL = ""
 
     var onNotice: ((String, String, Bool) -> Void)?
+    var onAuthenticated: (() -> Void)?
+    var onOpenNewTab: ((URL) -> Void)?
 
     private var didAttemptAutomaticLogin = false
     private var loginFailed = false
+    private var didNotifyAuthentication = false
     private var didLoadHome = false
+    private var didRedirectMoodle = false
+    private var pendingAttendanceTarget: String?
+    private var cookieRecoveryWindowStart = Date.distantPast
+    private var cookieRecoveryCount = 0
 
     init(kind: PortalKind) {
         self.kind = kind
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: kind.profileID)
+        websiteDataStore = WKWebsiteDataStore(forIdentifier: kind.profileID)
+        configuration.websiteDataStore = websiteDataStore
         configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Self.lightThemeScript,
+                source: StudentThemeScript.source,
                 injectionTime: .atDocumentEnd,
                 forMainFrameOnly: false
             )
@@ -47,12 +57,23 @@ final class PortalSession: NSObject, ObservableObject {
             onNotice?("已封鎖不安全網址", "校務網站僅允許使用 HTTPS 連線。", true)
             return
         }
+        currentURL = url.absoluteString
         webView.load(URLRequest(url: url))
+    }
+
+    func navigateAttendance(_ action: AttendanceAction) {
+        pendingAttendanceTarget = action.rawValue
+        navigate(to: PortalKind.attendanceEntryURL)
     }
 
     func goBack() {
         guard webView.canGoBack else { return }
         webView.goBack()
+    }
+
+    func goForward() {
+        guard webView.canGoForward else { return }
+        webView.goForward()
     }
 
     func reload() {
@@ -66,6 +87,13 @@ final class PortalSession: NSObject, ObservableObject {
     }
 
     func clearWebsiteData() {
+        clearWebsiteData(reloadToHome: true, notice: ("已清除 Cookie", "\(kind.title) 的網站資料已清除。", false))
+    }
+
+    private func clearWebsiteData(
+        reloadToHome: Bool,
+        notice: (String, String, Bool)?
+    ) {
         let store = webView.configuration.websiteDataStore
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
         store.fetchDataRecords(ofTypes: types) { [weak self] records in
@@ -74,8 +102,15 @@ final class PortalSession: NSObject, ObservableObject {
                     guard let self else { return }
                     self.didAttemptAutomaticLogin = false
                     self.loginFailed = false
-                    self.onNotice?("已清除 Cookie", "\(self.kind.title) 的網站資料已清除。", false)
-                    self.navigate(to: self.kind.homeURL)
+                    self.didNotifyAuthentication = false
+                    self.cookieRecoveryCount = 0
+                    self.cookieRecoveryWindowStart = .distantPast
+                    if let notice {
+                        self.onNotice?(notice.0, notice.1, notice.2)
+                    }
+                    if reloadToHome {
+                        self.navigate(to: self.kind.homeURL)
+                    }
                 }
             }
         }
@@ -93,6 +128,13 @@ final class PortalSession: NSObject, ObservableObject {
 
         guard !username.isEmpty, !password.isEmpty else {
             loginStatus = "尚未設定帳密"
+            if force {
+                onNotice?("尚未設定帳密", "請先在設定中輸入\(kind.title)帳號與密碼。", true)
+            }
+            return
+        }
+        guard autoFill else {
+            loginStatus = "自動填入已停用"
             return
         }
         guard force || (!loginFailed && !didAttemptAutomaticLogin) else { return }
@@ -102,6 +144,9 @@ final class PortalSession: NSObject, ObservableObject {
         let passwordJSON = Self.javascriptLiteral(password)
         let script = """
         (() => {
+          const errorText = (document.body?.innerText || '').slice(0, 2500);
+          const credentialError = errorText.match(/帳號錯誤|密碼錯誤|密碼有誤|帳號有誤|帳號或密碼.{0,8}(錯誤|有誤)|查無此帳號|驗證失敗|登入失敗/);
+          if (credentialError) return {status: 'invalidCredentials', message: credentialError[0]};
           const logout = document.querySelector('a[href*="Default_LogOut.asp" i], a[href*="logout.php"]');
           if (logout || document.querySelector('.usermenu .userbutton')) return {status: 'loggedIn'};
           const form = document.querySelector('form[name="f"], form#login');
@@ -140,11 +185,31 @@ final class PortalSession: NSObject, ObservableObject {
                     self.didAttemptAutomaticLogin = false
                     self.loginFailed = false
                     self.loginStatus = "已登入"
+                    if !self.didNotifyAuthentication {
+                        self.didNotifyAuthentication = true
+                        self.onAuthenticated?()
+                    }
+                    if self.kind == .moodle && !self.didRedirectMoodle {
+                        let current = self.webView.url?.absoluteString.lowercased() ?? ""
+                        if current == "https://moodle.mcu.edu.tw/" ||
+                            current.hasSuffix("/my/") {
+                            self.didRedirectMoodle = true
+                            self.navigate(to: self.kind.homeURL)
+                        }
+                    }
                 case "submitted":
                     self.didAttemptAutomaticLogin = true
                     self.loginStatus = "正在登入…"
                 case "filled":
+                    self.didNotifyAuthentication = false
                     self.loginStatus = "帳密已填入"
+                case "invalidCredentials":
+                    let message = (result as? [String: Any])?["message"] as? String ?? "帳號或密碼驗證失敗。"
+                    self.loginFailed = true
+                    self.didAttemptAutomaticLogin = false
+                    self.didNotifyAuthentication = false
+                    self.loginStatus = "登入失敗"
+                    self.onNotice?("\(self.kind.title)登入失敗", message, true)
                 case "notLoginPage":
                     if self.didAttemptAutomaticLogin {
                         self.loginFailed = true
@@ -184,50 +249,41 @@ final class PortalSession: NSObject, ObservableObject {
         return String(array[start...end])
     }
 
-    private static let lightThemeScript = #"""
-    (() => {
-      const host = location.hostname.toLowerCase();
-      if (!(host === 'mcu.edu.tw' || host.endsWith('.mcu.edu.tw')) ||
-          host === 'moodle.mcu.edu.tw') return;
-      if (!document.documentElement) return;
-      const id = 'mcu-mac-light-theme';
-      if (!document.getElementById(id)) {
-        const style = document.createElement('style');
-        style.id = id;
-        style.textContent = `
-          :root { color-scheme: light; --mcu-bg:#f3f6f5; --mcu-surface:#fff;
-            --mcu-text:#172b35; --mcu-accent:#087e8b; --mcu-border:#dce7e5; }
-          body { background:var(--mcu-bg)!important; color:var(--mcu-text)!important;
-            font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif!important; }
-          body.mcu-mac-att td[bgcolor], body.mcu-mac-att { background-color:var(--mcu-bg)!important; }
-          body.mcu-mac-att table, body.mcu-mac-grades table {
-            background:var(--mcu-surface)!important; border-color:var(--mcu-border)!important;
-            border-radius:12px; }
-          body.mcu-mac-att td, body.mcu-mac-att th, body.mcu-mac-grades td {
-            color:var(--mcu-text)!important; border-color:var(--mcu-border)!important; }
-          body.mcu-mac-att a, body.mcu-mac-grades a { color:var(--mcu-accent)!important; }
-          .mcu-mac-user-identity { color:#0284c7!important; font-weight:700!important; }
-          input, select, textarea { accent-color:var(--mcu-accent); }
-        `;
-        (document.head || document.documentElement).appendChild(style);
-      }
-      const path = location.pathname.toLowerCase();
-      if (path.includes('/att_abs/')) {
-        document.body?.classList.add('mcu-mac-att');
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-          if (/\d{8}|同學|YANG/i.test(node.nodeValue || '')) {
-            node.parentElement?.classList.add('mcu-mac-user-identity');
-          }
-        }
-      }
-      if (path.includes('mcu221')) document.body?.classList.add('mcu-mac-grades');
-    })();
-    """#
 }
 
 extension PortalSession: WKNavigationDelegate, WKUIDelegate {
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        let url = navigationAction.request.url
+        if kind == .student,
+           UserDefaults.standard.bool(forKey: "student.autoFixCookieErrors"),
+           url?.absoluteString.localizedCaseInsensitiveContains("Error_Msg.asp") == true {
+            if consumeCookieRecoveryBudget() {
+                decisionHandler(.cancel)
+                clearWebsiteData(
+                    reloadToHome: true,
+                    notice: (
+                        "已自動修復學生系統連線",
+                        "偵測到 Error_Msg.asp，已清除學生系統網站資料並重新連線。",
+                        false
+                    )
+                )
+            } else {
+                decisionHandler(.allow)
+                onNotice?(
+                    "學生系統持續回報伺服器錯誤",
+                    "短時間內已自動清除 Cookie 重試兩次仍失敗，請稍後再手動清除 Cookie。",
+                    true
+                )
+            }
+            return
+        }
+        decisionHandler(.allow)
+    }
+
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         isLoading = true
         loginStatus = "正在連線…"
@@ -236,6 +292,17 @@ extension PortalSession: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isLoading = false
         pageTitle = webView.title ?? kind.title
+        currentURL = webView.url?.absoluteString ?? currentURL
+        if let target = pendingAttendanceTarget,
+           webView.url?.path.localizedCaseInsensitiveContains("/att_abs/index.asp") == true {
+            pendingAttendanceTarget = nil
+            if let destination = URL(string: target, relativeTo: PortalKind.attendanceBaseURL)?.absoluteURL {
+                navigate(to: destination)
+            } else {
+                onNotice?("無法開啟考勤頁面", "考勤系統提供的頁面網址無效。", true)
+            }
+            return
+        }
         if isTrustedPortal(webView.url) {
             performLogin()
         } else {
@@ -269,7 +336,7 @@ extension PortalSession: WKNavigationDelegate, WKUIDelegate {
     ) -> WKWebView? {
         if navigationAction.targetFrame == nil,
            let url = navigationAction.request.url {
-            webView.load(URLRequest(url: url))
+            onOpenNewTab?(url)
         }
         return nil
     }
@@ -280,6 +347,25 @@ extension PortalSession: WKNavigationDelegate, WKUIDelegate {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping () -> Void
     ) {
+        if kind == .student,
+           UserDefaults.standard.bool(forKey: "student.autoFixCookieErrors"),
+           Self.isCookieOrSessionError(message),
+           consumeCookieRecoveryBudget() {
+            completionHandler()
+            clearWebsiteData(
+                reloadToHome: true,
+                notice: ("已自動修復學生系統連線", "偵測到 Cookie 或 Session 錯誤，已清除學生系統網站資料並重新連線。", false)
+            )
+            return
+        }
+        if Self.isWrongCredentialMessage(message) {
+            loginFailed = true
+            didAttemptAutomaticLogin = false
+            loginStatus = "登入失敗"
+            onNotice?("\(kind.title)登入失敗", message, true)
+            completionHandler()
+            return
+        }
         guard let window = webView.window else {
             completionHandler()
             return
@@ -289,5 +375,27 @@ extension PortalSession: WKNavigationDelegate, WKUIDelegate {
         alert.informativeText = message
         alert.addButton(withTitle: "好")
         alert.beginSheetModal(for: window) { _ in completionHandler() }
+    }
+
+    private func consumeCookieRecoveryBudget() -> Bool {
+        let now = Date()
+        if now.timeIntervalSince(cookieRecoveryWindowStart) > 30 {
+            cookieRecoveryWindowStart = now
+            cookieRecoveryCount = 0
+        }
+        guard cookieRecoveryCount < 2 else { return false }
+        cookieRecoveryCount += 1
+        return true
+    }
+
+    private static func isCookieOrSessionError(_ message: String) -> Bool {
+        ["處理 URL 伺服器發生錯誤", "資料遺失", "遺失", "session", "逾時", "請重新登入"]
+            .contains { message.localizedCaseInsensitiveContains($0) }
+    }
+
+    private static func isWrongCredentialMessage(_ message: String) -> Bool {
+        ["密碼錯誤", "帳號錯誤", "密碼有誤", "帳號有誤", "帳號或密碼",
+         "查無此", "登入失敗", "驗證失敗", "鎖定"]
+            .contains { message.localizedCaseInsensitiveContains($0) }
     }
 }

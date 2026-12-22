@@ -8,6 +8,10 @@ let package = Package(
         .executable(name: "McuPortalHelperMac", targets: ["McuPortalHelperMac"])
     ],
     targets: [
-        .executableTarget(name: "McuPortalHelperMac")
+        .executableTarget(name: "McuPortalHelperMac"),
+        .testTarget(
+            name: "McuPortalHelperMacTests",
+            dependencies: ["McuPortalHelperMac"]
+        )
     ]
 )

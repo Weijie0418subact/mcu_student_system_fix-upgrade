@@ -24,6 +24,9 @@ jobs:
           swift --version
           xcodebuild -version
 
+      - name: Test dashboard data parsing
+        run: swift test --package-path macOS --triple arm64-apple-macosx14.0
+
       - name: Build Apple Silicon app
         run: swift build --package-path macOS --configuration release --triple arm64-apple-macosx14.0
 
@@ -54,7 +57,7 @@ jobs:
             <key>CFBundleDisplayName</key><string>銘傳校務助手</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>1.0.0</string>
-            <key>CFBundleVersion</key><string>1</string>
+            <key>CFBundleVersion</key><string>2</string>
             <key>LSMinimumSystemVersion</key><string>14.0</string>
             <key>NSHighResolutionCapable</key><true/>
             <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
@@ -82,17 +85,17 @@ jobs:
           codesign --force --deep --sign - dist/McuPortalHelper.app
           lipo -info dist/McuPortalHelper.app/Contents/MacOS/McuPortalHelper
           ditto -c -k --sequesterRsrc --keepParent dist/McuPortalHelper.app \
-            dist/McuPortalHelper-macOS-1.0.0-build1-universal.zip
+            dist/McuPortalHelper-macOS-1.0.0-build2-universal.zip
           hdiutil create -volname "銘傳校務助手" -srcfolder dist/McuPortalHelper.app \
-            -ov -format UDZO dist/McuPortalHelper-macOS-1.0.0-build1-universal.dmg
+            -ov -format UDZO dist/McuPortalHelper-macOS-1.0.0-build2-universal.dmg
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: macos-universal-1.0.0-build1
+          name: macos-universal-1.0.0-build2
           path: |
-            dist/McuPortalHelper-macOS-1.0.0-build1-universal.zip
-            dist/McuPortalHelper-macOS-1.0.0-build1-universal.dmg
+            dist/McuPortalHelper-macOS-1.0.0-build2-universal.zip
+            dist/McuPortalHelper-macOS-1.0.0-build2-universal.dmg
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -101,8 +104,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/McuPortalHelper-macOS-1.0.0-build1-universal.zip \
-            dist/McuPortalHelper-macOS-1.0.0-build1-universal.dmg \
+            dist/McuPortalHelper-macOS-1.0.0-build2-universal.zip \
+            dist/McuPortalHelper-macOS-1.0.0-build2-universal.dmg \
             --repo "$GITHUB_REPOSITORY" \
-            --title "McuPortalHelper macOS 1.0.0 [build 1]" \
-            --notes "Native SwiftUI macOS app for Apple Silicon and Intel Macs. Requires macOS 14 or later. Uses Liquid Glass on macOS 26 and system materials on earlier supported releases. The app is ad-hoc signed and not notarized; Gatekeeper may require opening it via Finder's Open command."
+            --title "McuPortalHelper macOS 1.0.0 [build 2]" \
+            --notes "Native light-only SwiftUI macOS app for Apple Silicon and Intel Macs. Includes synchronized courses, weekly timetable and grades; modern light styling for student portal, attendance, grades and schedule pages; eight attendance shortcuts; isolated student/Moodle sessions; Keychain credentials and bounded student-cookie recovery. Requires macOS 14 or later. Uses Liquid Glass on macOS 26 and system materials on earlier supported releases. The app is ad-hoc signed and not notarized; Gatekeeper may require opening it via Finder's Open command."

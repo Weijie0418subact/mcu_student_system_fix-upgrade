@@ -14,77 +14,67 @@ struct ContentView: View {
                     navigationRow(.moodle)
                 }
 
-                Section("快速前往") {
+                Section("點名考勤") {
                     navigationRow(.attendance)
-                    navigationRow(.grades)
+                    navigationRow(.regularLeave)
+                    navigationRow(.advanceLeave)
+                    navigationRow(.examLeave)
+                    navigationRow(.weeklySummary)
+                    navigationRow(.weeklyDetails)
+                    navigationRow(.courseLeave)
+                    navigationRow(.attendanceInput)
+                    navigationRow(.attendanceNotices)
+                }
+
+                Section("學習資料") {
                     navigationRow(.schedule)
+                    navigationRow(.grades)
                 }
             }
             .listStyle(.sidebar)
             .navigationTitle("銘傳校務")
             .safeAreaInset(edge: .bottom) {
-                if let session = model.activeSession {
-                    Label(session.loginStatus, systemImage: "circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    PortalStatusRow(title: "學生系統", session: model.studentSession)
+                    PortalStatusRow(title: "Moodle", session: model.moodleSession)
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(.regularMaterial)
             }
         } detail: {
-            Group {
-                if let session = model.activeSession {
-                    PortalBrowser(session: session)
-                } else {
-                    DashboardView { model.select($0) }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .toolbar {
-                ToolbarItemGroup {
+            VStack(spacing: 0) {
+                BrowserTabStrip(model: model)
+                Divider()
+                Group {
                     if let session = model.activeSession {
-                        Button {
-                            session.goBack()
-                        } label: {
-                            Label("上一頁", systemImage: "chevron.left")
-                        }
-                        .disabled(!session.webView.canGoBack)
-                        .help("上一頁")
-
-                        Button {
-                            session.reload()
-                        } label: {
-                            Label("重新載入", systemImage: "arrow.clockwise")
-                        }
-                        .help("重新載入目前頁面")
-
-                        Button {
-                            session.signInManually()
-                        } label: {
-                            Label("自動登入", systemImage: "person.badge.key")
-                        }
-                        .help("填入已儲存的帳密")
-
-                        Button {
-                            model.clearCookies(for: session.kind)
-                        } label: {
-                            Label("清除 Cookie", systemImage: "trash")
-                        }
-                        .help("只清除目前校務系統的 Cookie")
+                        PortalBrowser(session: session)
+                    } else {
+                        DashboardView(model: model)
                     }
-
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if model.activeSession == nil {
+                        Button {
+                            model.syncDashboard()
+                        } label: {
+                            Label("同步概覽", systemImage: "arrow.clockwise")
+                        }
+                        .disabled(model.dashboardSync.isSyncing)
+                    }
                     SettingsLink {
                         Label("設定", systemImage: "gearshape")
                     }
-                    .help("帳號與自動登入設定")
                 }
             }
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: model.selection) { _, destination in
             guard let destination else { return }
-            model.openSelection(destination)
+            model.selectionDidChange(destination)
         }
         .overlay(alignment: .bottomTrailing) {
             if let notice = model.notice {
@@ -109,21 +99,187 @@ struct ContentView: View {
     }
 }
 
-private struct PortalBrowser: View {
+private struct BrowserTabStrip: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 5) {
+                tab(id: "dashboard", title: "首頁概覽", symbol: "square.grid.2x2")
+                tab(id: PortalKind.student.rawValue, title: PortalKind.student.title, symbol: "graduationcap")
+                tab(id: PortalKind.moodle.rawValue, title: PortalKind.moodle.title, symbol: "books.vertical")
+                ForEach(model.additionalTabs) { item in
+                    HStack(spacing: 2) {
+                        Button {
+                            model.openBrowserTab(item.id)
+                        } label: {
+                            Label(
+                                item.title,
+                                systemImage: item.kind.symbol
+                            )
+                            .lineLimit(1)
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            model.closeBrowserTab(item.id)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 9, weight: .semibold))
+                                .frame(width: 19, height: 19)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("關閉分頁")
+                    }
+                    .padding(.leading, 9)
+                    .padding(.trailing, 5)
+                    .frame(height: 32)
+                    .background { tabBackground(selected: isSelected(item.id)) }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 9)
+                            .strokeBorder(isSelected(item.id) ? Color.black.opacity(0.08) : .clear, lineWidth: 1)
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+        }
+        .scrollIndicators(.hidden)
+        .background(Color(red: 0.96, green: 0.97, blue: 0.96))
+    }
+
+    private func tab(id: String, title: String, symbol: String) -> some View {
+        Button {
+            model.openBrowserTab(id)
+        } label: {
+            Label(title, systemImage: symbol)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: 32)
+                .background { tabBackground(selected: isSelected(id)) }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 9)
+                        .strokeBorder(isSelected(id) ? Color.black.opacity(0.08) : .clear, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func isSelected(_ id: String) -> Bool {
+        if let active = model.activeBrowserTabID { return active == id }
+        return model.selection?.portal?.rawValue == id || (id == "dashboard" && model.selection == .dashboard)
+    }
+
+    @ViewBuilder
+    private func tabBackground(selected: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 9)
+        if selected {
+            if #available(macOS 26.0, *) {
+                shape.fill(.clear).glassEffect(.regular.interactive(), in: shape)
+            } else {
+                shape.fill(.white)
+            }
+        } else {
+            Color.clear
+        }
+    }
+}
+
+private struct PortalStatusRow: View {
+    let title: String
     @ObservedObject var session: PortalSession
 
     var body: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(session.loginStatus == "已登入" ? Color.green : Color.secondary.opacity(0.55))
+                .frame(width: 7, height: 7)
+            Text(title)
+                .font(.caption.weight(.medium))
+            Spacer(minLength: 4)
+            Text(session.loginStatus)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PortalBrowser: View {
+    @ObservedObject var session: PortalSession
+    @State private var address = ""
+
+    var body: some View {
         VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Button { session.goBack() } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .disabled(!session.webView.canGoBack)
+                .help("上一頁")
+
+                Button { session.goForward() } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .disabled(!session.webView.canGoForward)
+                .help("下一頁")
+
+                Button { session.reload() } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .help("重新載入")
+
+                TextField("輸入 HTTPS 網址", text: $address)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(openAddress)
+                    .accessibilityLabel("網址列")
+
+                Button(action: openAddress) {
+                    Image(systemName: "arrow.right.circle.fill")
+                }
+                .help("前往網址")
+
+                Button { session.signInManually() } label: {
+                    Label("自動登入", systemImage: "person.badge.key")
+                }
+                .help("依設定填入已儲存的帳密")
+
+                Button { session.clearWebsiteData() } label: {
+                    Label("清除 Cookie", systemImage: "trash")
+                }
+                .help("只清除目前系統的網站資料")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(Color.white)
+
+            Divider()
             if session.isLoading {
                 ProgressView()
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
             }
             WebView(session: session)
                 .accessibilityLabel(session.kind.title)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.white)
+        .onAppear { address = session.currentURL }
+        .onChange(of: session.currentURL) { _, newValue in address = newValue }
+    }
+
+    private func openAddress() {
+        let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        let candidate = value.contains("://") ? value : "https://\(value)"
+        guard let url = URL(string: candidate), url.scheme?.lowercased() == "https", url.host != nil else {
+            session.onNotice?("網址無效", "請輸入有效的 HTTPS 網址。", true)
+            return
+        }
+        session.navigate(to: url)
     }
 }
 
@@ -135,99 +291,6 @@ private struct WebView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: WKWebView, context: Context) {}
-}
-
-private struct DashboardView: View {
-    let open: (AppDestination) -> Void
-
-    private let quickLinks: [AppDestination] = [.attendance, .grades, .schedule]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("銘傳校務助手", systemImage: "graduationcap.fill")
-                        .font(.largeTitle.bold())
-                    Text("以原生 macOS 介面安全開啟學生資訊系統與 Moodle。")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 28)
-
-                portalCards
-
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("快速前往")
-                        .font(.title2.weight(.semibold))
-                    HStack(spacing: 12) {
-                        ForEach(quickLinks) { item in
-                            Button {
-                                open(item)
-                            } label: {
-                                Label(item.title, systemImage: item.symbol)
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                            .accessibilityHint("在內建瀏覽器開啟\(item.title)")
-                        }
-                    }
-                }
-
-                Label("學生系統與 Moodle 使用獨立的網站資料與 Cookie。密碼儲存在 macOS 鑰匙圈。", systemImage: "lock.shield")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(28)
-            .frame(maxWidth: 940, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private func portalCard(_ kind: PortalKind, subtitle: String) -> some View {
-        Button {
-            open(kind == .student ? .student : .moodle)
-        } label: {
-            VStack(alignment: .leading, spacing: 14) {
-                Image(systemName: kind.symbol)
-                    .font(.system(size: 28, weight: .medium))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tint)
-                Text(kind.title)
-                    .font(.title2.weight(.semibold))
-                Text(subtitle)
-                    .foregroundStyle(.secondary)
-                Label("開啟", systemImage: "arrow.up.right")
-                    .font(.callout.weight(.medium))
-                    .padding(.top, 4)
-            }
-            .frame(maxWidth: .infinity, minHeight: 178, alignment: .leading)
-            .padding(22)
-            .contentShape(RoundedRectangle(cornerRadius: 24))
-        }
-        .buttonStyle(.plain)
-        .glassCard(cornerRadius: 24)
-        .accessibilityHint("在內建瀏覽器開啟\(kind.title)")
-    }
-
-    @ViewBuilder
-    private var portalCards: some View {
-        if #available(macOS 26.0, *) {
-            GlassEffectContainer(spacing: 18) {
-                portalCardRow
-            }
-        } else {
-            portalCardRow
-        }
-    }
-
-    private var portalCardRow: some View {
-        HStack(spacing: 18) {
-            portalCard(.student, subtitle: "課程、成績與校務服務")
-            portalCard(.moodle, subtitle: "前往本學期 Moodle 課程")
-        }
-    }
 }
 
 private struct NoticeToast: View {
@@ -255,31 +318,18 @@ private struct NoticeToast: View {
         }
         .padding(16)
         .frame(maxWidth: 420, alignment: .leading)
-        .glassCard(cornerRadius: 18)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct GlassCardModifier: ViewModifier {
-    let cornerRadius: CGFloat
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
-        } else {
-            content
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
-                }
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 18)
+            if #available(macOS 26.0, *) {
+                shape.fill(.clear).glassEffect(.regular, in: shape)
+            } else {
+                shape.fill(.regularMaterial)
+            }
         }
-    }
-}
-
-private extension View {
-    func glassCard(cornerRadius: CGFloat) -> some View {
-        modifier(GlassCardModifier(cornerRadius: cornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.1), radius: 16, y: 7)
+        .accessibilityElement(children: .combine)
     }
 }

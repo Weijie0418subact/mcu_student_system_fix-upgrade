@@ -4,7 +4,7 @@
 
 Windows 版目前版本：**v1.0.7 [build10]**
 
-macOS 原生版：**1.0.0 [build 1]**
+macOS 原生版：**1.0.0 [build 2]**
 
 ---
 
@@ -58,10 +58,14 @@ macOS 原生版：**1.0.0 [build 1]**
 macOS 版以 **Swift、SwiftUI、WebKit** 獨立實作，不依賴 WinUI 3、.NET 或 WebView2，並依照 [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) 採用原生側邊欄、工具列、系統字體與標準控制項；macOS 26 使用 SwiftUI **Liquid Glass**，macOS 14–25 使用系統材質作為相容呈現。
 
 - **支援系統**：macOS 14 Sonoma 或更新版本；提供 Apple Silicon 與 Intel 通用版。
-- **校務入口**：學生資訊系統、Moodle、點名考勤、成績與選課課表。
+- **功能移植**：本學期課程與缺課燈號、課表解析（選課期間方塊課表與一般課表備援）、成績各欄位同步，並在登入後自動更新；亦可手動重新同步。
+- **校務入口**：學生資訊系統、Moodle、完整課表／成績查詢及八項點名考勤快捷入口。
+- **現代淺色頁面**：將 Windows 版學生首頁 Bento 版面、登入區、課程狀態、公告／校園連結、考勤導覽與請假卡片，以及成績／課表表格樣式移植至 macOS WebKit。所有視窗及校務頁面固定淺色；Moodle 保持網站原生介面。
+- **原生概覽**：卡片式課程、當日課程、週課表、成績與考勤捷徑；提供網址列、上一頁／下一頁、重新載入與錯誤提示。
+- **錯誤修復**：有限次數自動修復學生系統 `Error_Msg.asp` Cookie/Session 問題，避免無限重試。
 - **帳密安全**：密碼存放於 macOS 鑰匙圈；學生系統與 Moodle 使用獨立的持久化 WebKit 網站資料庫。
 - **自動登入**：可在設定中開啟帳密填入與登入；只會向對應的銘傳校務網域填入憑證。
-- **安裝檔**：前往 [macOS 1.0.0 build 1 Release](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases/tag/macos-v1.0.0-build1)，下載 `.dmg` 或 `.zip`。
+- **安裝檔**：前往 [macOS 1.0.0 build 2 Release](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases/tag/macos-v1.0.0-build2)，下載 `.dmg` 或 `.zip`。
 - **首次開啟**：目前安裝包採 ad-hoc 簽署、尚未使用 Developer ID 簽署及公證；若 Gatekeeper 阻擋，請在 Finder 對 App 按住 Control 點擊並選擇「打開」。
 
 ### 建置 macOS 版
@@ -69,17 +73,18 @@ macOS 版以 **Swift、SwiftUI、WebKit** 獨立實作，不依賴 WinUI 3、.NE
 需要 macOS 26 SDK 與 Swift 工具鏈；在專案根目錄執行：
 
 ```bash
+swift test --package-path macOS
 swift build --package-path macOS --configuration release
 ```
 
-GitHub Actions 會在 macOS runner 上編譯 Apple Silicon 與 Intel 版本、封裝通用 `.app`，並建立 `.dmg` 與 `.zip`。推送 `macos-v*` 標籤即可自動建立 GitHub Release。
+GitHub Actions 會先測試資料解析，再編譯 Apple Silicon 與 Intel 版本、封裝通用 `.app`，並建立 `.dmg` 與 `.zip`。推送 `macos-v*` 標籤即可自動建立 GitHub Release。
 
 ---
 
 ## 📥 安裝方式
 
 1. 前往本儲存庫的 [Releases](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases) 頁面。
-2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.7-build10.exe`。
+2. Windows 下載 `McuPortalHelper-Setup-v1.0.7-build10.exe`；macOS 下載最新 `McuPortalHelper-macOS-1.0.0-build2-universal.dmg` 或 `.zip`。
 3. 執行安裝檔並依精靈指示完成安裝即可（預設安裝至目前使用者的 `AppData\Local\Programs\McuPortalHelper`，無需系統管理員權限）。
 4. 首次開啟請點右上角「**設定**」輸入學號與密碼，儲存後即可自動登入並同步首頁概覽。
 
