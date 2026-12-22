@@ -1,6 +1,7 @@
 #define MyAppName "銘傳大學校園系統小幫手"
 #define MyAppExeName "McuPortalHelper.exe"
-#define MyAppVersion "1.0.5"
+#define MyAppVersion "1.0.7"
+#define MyAppBuild "10"
 #define MyAppPublisher "MCU Portal Helper"
 #define MyAppURL "https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade"
 
@@ -8,7 +9,7 @@
 AppId={{8F5E3A2B-7C41-4D9E-A123-6B9F4C2D8E10}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} v{#MyAppVersion}
+AppVerName={#MyAppName} v{#MyAppVersion} [build{#MyAppBuild}]
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
@@ -19,7 +20,7 @@ AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=output
-OutputBaseFilename=McuPortalHelper-Setup-v{#MyAppVersion}
+OutputBaseFilename=McuPortalHelper-Setup-v{#MyAppVersion}-build{#MyAppBuild}
 SetupIconFile=..\Assets\AppIcon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/normal

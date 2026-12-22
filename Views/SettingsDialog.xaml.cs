@@ -34,7 +34,7 @@ public sealed partial class SettingsDialog : ContentDialog
 
         AutoFixCookieSwitch.IsOn = s.AutoFixCookieErrors;
         DefaultPortalCombo.SelectedIndex = (int)s.DefaultPortal;
-        ThemeModeCombo.SelectedIndex = (int)s.StudentTheme;
+        ThemeModeCombo.SelectedIndex = s.StudentTheme == StudentThemeMode.Original ? 1 : 0;
 
         UpdateMoodlePanelVisibility();
     }
@@ -84,8 +84,7 @@ public sealed partial class SettingsDialog : ContentDialog
             };
             s.StudentTheme = ThemeModeCombo.SelectedIndex switch
             {
-                1 => StudentThemeMode.Dark,
-                2 => StudentThemeMode.Original,
+                1 => StudentThemeMode.Original,
                 _ => StudentThemeMode.Light
             };
 

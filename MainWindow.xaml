@@ -18,8 +18,8 @@
             <RowDefinition Height="Auto" />
             <!-- Row 2: Compact Address / Breadcrumb Bar -->
             <RowDefinition Height="Auto" />
-            <!-- Row 3: Non-intrusive InfoBar -->
-            <RowDefinition Height="Auto" />
+            <!-- Row 3: Reserved -->
+            <RowDefinition Height="0" />
             <!-- Row 4: Content Host (Dashboard + Isolated WebView2 views) -->
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -61,11 +61,6 @@
                         <MenuFlyoutItem Text="🧹 清除 Moodle Cookie 並重登" Click="MenuClearMoodleCookie_Click" />
                     </MenuBarItem>
 
-                    <MenuBarItem Title="外觀">
-                        <RadioMenuFlyoutItem x:Name="ThemeMenuLight" GroupName="ThemeGroup" Text="☀️ 現代淺色 (WinUI 3)" Click="ThemeMenuItem_Click" Tag="0" />
-                        <RadioMenuFlyoutItem x:Name="ThemeMenuDark" GroupName="ThemeGroup" Text="🌙 現代深色 (WinUI 3)" Click="ThemeMenuItem_Click" Tag="1" />
-                        <RadioMenuFlyoutItem x:Name="ThemeMenuOriginal" GroupName="ThemeGroup" Text="🏛️ 原始校網樣式" Click="ThemeMenuItem_Click" Tag="2" />
-                    </MenuBarItem>
                 </MenuBar>
             </StackPanel>
 
@@ -82,17 +77,8 @@
                            VerticalAlignment="Center" />
             </Grid>
 
-            <!-- Right: Settings & Quick Theme Toggle in Top Bar -->
+            <!-- Right: Settings -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,0,6,0">
-                <Button x:Name="TopThemeCycleButton"
-                        Click="TopThemeCycleButton_Click"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        Height="28"
-                        Padding="8,0"
-                        ToolTipService.ToolTip="快速切換外觀主題（淺色 / 深色 / 原始）">
-                    <TextBlock x:Name="TopThemeLabel" Text="☀️ 淺色" FontSize="12" VerticalAlignment="Center" />
-                </Button>
-
                 <Button x:Name="SettingsButton"
                         Click="SettingsButton_Click"
                         Style="{StaticResource SubtleButtonStyle}"
@@ -234,13 +220,6 @@
             </Grid>
         </Border>
 
-        <!-- Row 3: Non-intrusive Status / Auto-Fix Notification InfoBar -->
-        <InfoBar x:Name="StatusInfoBar"
-                 Grid.Row="3"
-                 IsOpen="False"
-                 IsClosable="True"
-                 Margin="8,4,8,4" />
-
         <!-- Row 4: Content Host (Dashboard + Isolated WebView2 controls + Hidden Sync Worker) -->
         <Grid x:Name="ContentHostGrid" Grid.Row="4">
             <views:DashboardView x:Name="DashboardControl" Visibility="Visible" />
@@ -260,6 +239,15 @@
                           Height="44"
                           HorizontalAlignment="Center"
                           VerticalAlignment="Center" />
+
+            <!-- Windows-style in-app toast notification -->
+            <InfoBar x:Name="StatusInfoBar"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     MaxWidth="460"
+                     IsOpen="False"
+                     IsClosable="True"
+                     Margin="16,16,24,24" />
         </Grid>
     </Grid>
 </Window>

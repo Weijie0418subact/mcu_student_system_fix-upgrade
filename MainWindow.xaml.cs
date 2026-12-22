@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
     private readonly List<PortalTabContext> _tabs = new();
     private readonly SemaphoreSlim _dialogLock = new(1, 1);
     private readonly SemaphoreSlim _dashboardSyncLock = new(1, 1);
+    private readonly DispatcherTimer _notificationTimer;
 
     private CoreWebView2Environment? _studentEnv;
     private CoreWebView2Environment? _moodleEnv;
@@ -55,6 +56,16 @@ public sealed partial class MainWindow : Window
     {
         _settingsService = settingsService;
         InitializeComponent();
+
+        _notificationTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(7)
+        };
+        _notificationTimer.Tick += (_, _) =>
+        {
+            _notificationTimer.Stop();
+            StatusInfoBar.IsOpen = false;
+        };
 
         Title = "銘傳大學校園系統小幫手";
         ExtendsContentIntoTitleBar = true;
@@ -1009,6 +1020,11 @@ public sealed partial class MainWindow : Window
 
     private async Task SetThemeModeAsync(StudentThemeMode mode, bool save)
     {
+        if (mode != StudentThemeMode.Original)
+        {
+            mode = StudentThemeMode.Light;
+        }
+
         _settingsService.Current.StudentTheme = mode;
         if (save) await _settingsService.SaveAsync();
         SyncThemeUiFromSettings();
@@ -1023,23 +1039,13 @@ public sealed partial class MainWindow : Window
     private void SyncThemeUiFromSettings()
     {
         var mode = _settingsService.Current.StudentTheme;
-        RootGrid.RequestedTheme = mode switch
+        if (mode != StudentThemeMode.Original)
         {
-            StudentThemeMode.Dark => ElementTheme.Dark,
-            StudentThemeMode.Light => ElementTheme.Light,
-            _ => ElementTheme.Default
-        };
+            mode = StudentThemeMode.Light;
+            _settingsService.Current.StudentTheme = mode;
+        }
 
-        ThemeMenuLight.IsChecked = mode == StudentThemeMode.Light;
-        ThemeMenuDark.IsChecked = mode == StudentThemeMode.Dark;
-        ThemeMenuOriginal.IsChecked = mode == StudentThemeMode.Original;
-
-        TopThemeLabel.Text = mode switch
-        {
-            StudentThemeMode.Dark => "🌙 深色",
-            StudentThemeMode.Original => "🏛️ 原始",
-            _ => "☀️ 淺色"
-        };
+        RootGrid.RequestedTheme = ElementTheme.Light;
 
         UpdateTitleBarCaptionColors();
         DashboardControl.ReapplyThemeVisuals();
@@ -1118,10 +1124,12 @@ public sealed partial class MainWindow : Window
 
     private void ShowInfoBar(string title, string message, InfoBarSeverity severity)
     {
+        _notificationTimer.Stop();
         StatusInfoBar.Title = title;
         StatusInfoBar.Message = message;
         StatusInfoBar.Severity = severity;
         StatusInfoBar.IsOpen = true;
+        _notificationTimer.Start();
     }
 
     // === Top Menu & Tab Event Handlers ===
@@ -1180,29 +1188,6 @@ public sealed partial class MainWindow : Window
         ShowInfoBar("已清除 Moodle Cookie", "已清空 Moodle 獨立環境 Cookie 並重新登入（學生系統不受影響）。", InfoBarSeverity.Success);
         await Task.Delay(120);
         _moodleMainTab.WebView.CoreWebView2.Navigate(PortalScripts.MoodleHomeUrl);
-    }
-
-    private async void ThemeMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)?.Tag?.ToString();
-        var mode = tag switch
-        {
-            "1" => StudentThemeMode.Dark,
-            "2" => StudentThemeMode.Original,
-            _ => StudentThemeMode.Light
-        };
-        await SetThemeModeAsync(mode, save: true);
-    }
-
-    private async void TopThemeCycleButton_Click(object sender, RoutedEventArgs e)
-    {
-        var next = _settingsService.Current.StudentTheme switch
-        {
-            StudentThemeMode.Light => StudentThemeMode.Dark,
-            StudentThemeMode.Dark => StudentThemeMode.Original,
-            _ => StudentThemeMode.Light
-        };
-        await SetThemeModeAsync(next, save: true);
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e)

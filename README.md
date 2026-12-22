@@ -2,6 +2,8 @@
 
 一款使用 **WinUI 3 + WebView2** 打造的 Windows 桌面應用程式，專門解決銘傳大學學生資訊系統常見的 Cookie / Session 錯誤（`Error_Msg.asp`）、提供雙系統獨立環境隔離與自動登入，並以現代化的 **WinUI 3 / Material Design 3** 重新設計首頁概覽與學生系統介面。
 
+目前版本：**v1.0.7 [build10]**
+
 ---
 
 ## ✨ 主要功能
@@ -21,31 +23,38 @@
 - **成績查詢速覽**：自動同步 `mcu221.aspx` 成績表並提供完整成績頁快捷入口。
 - **課程列表與缺課燈號**：即時顯示本學期修課清單與 `🟢`／`🟡`／`🔴` 缺課狀態燈號，點擊課程可直接開啟教學大綱。
 - **點名考勤快速入口**：8 項考勤功能（一般假、預先請假、考試請假、週累計、週明細、單科請假、點名資料輸入、注意事項）一鍵直達。
+- **穩定頁面切換**：考勤頁面會在主題與介面轉換完成後顯示，降低切換選單時短暫閃現原始網頁的情況。
+- **考勤個人資訊卡**：重新整理「平時點名考勤系統」標題與登入者資訊的呈現，並以淺藍色標示學號與姓名。
+- **完整表格主題**：統一考勤內容表格與成績摘要表格樣式；考勤假別卡片保留正確項目名稱。
+- **右下角通知**：操作與錯誤訊息以可關閉、自動消失的右下角提示顯示。
+- **淺色啟動預設**：每次開啟程式均先載入淺色模式。
 
 ### 4. 學生資訊系統與考勤系統視覺重製
 - **Material Design 3 + Bento 排版**：重新編排 `Default.asp` 首頁，移除舊版大橫幅與圖片按鈕，完整保留原本 8 大分類與下拉選單項目。
 - **點名考勤系統去舊換新**：移除舊版綠色背景與橫幅圖片，重製為均衡雙欄工作區與 2×2 請假卡片。
-- **即時主題切換**：支援 **☀️ 現代淺色**、**🌙 現代深色**、**🏛️ 原始校網樣式**（一鍵還原原版），Moodle 則維持原生介面以避免相容性問題。
+- **外觀設定**：在「設定」內選擇 **✨ 現代淺色樣式**或**🏛️ 顯示原始網頁**；深色模式因部分頁面相容性問題暫時停用，Moodle 維持原生介面。
 
 ### 5. VS Code / macOS 風格三層式導覽列
-- **第一層**：校徽 App Icon +「系統／工具／外觀」功能選單 + 拖曳標題列 + 快速主題切換與 **設定**。
+- **第一層**：校徽 App Icon +「系統／工具」功能選單 + 拖曳標題列與 **設定**；外觀選項集中於設定，不占用導覽列。
 - **第二層**：分頁列（釘選首頁概覽、學生資訊系統、Moodle 課程，另開視窗會自動以可關閉子分頁開啟）。
 - **第三層**：精簡麵包屑／網址列與常用操作。
 
 ---
 
-## 💻 系統需求
+## 💻 支援系統與需求
 
-- **作業系統**：Windows 10 (19041+) 或 Windows 11 (x64)
-- **元件**：Microsoft Edge WebView2 Runtime（Windows 11 已內建；若 Windows 10 未安裝，請至[微軟官網](https://developer.microsoft.com/microsoft-edge/webview2/)下載安裝）
-- 打包好的安裝檔已內含 **.NET 10 Runtime** 與 **Windows App Runtime**（Self-Contained），無須額外安裝開發環境。
+- **支援作業系統**：Windows 10 版本 19041 以上、Windows 11，僅支援 x64。
+- **必要元件**：Microsoft Edge WebView2 Runtime。Windows 11 通常已內建；Windows 10 若尚未安裝，請由[微軟 WebView2 官網](https://developer.microsoft.com/microsoft-edge/webview2/)安裝 Evergreen Runtime。
+- **執行環境**：發布安裝檔內含 .NET 10 與 Windows App Runtime（Self-Contained），一般使用者不需另外安裝 .NET SDK。
+- **網路與帳號**：需可連線至銘傳大學學生資訊系統及 Moodle，並使用有效的校園帳號；自動登入需先於應用程式設定帳密。
+- **不支援平台**：macOS、Linux、Windows ARM64，以及不具 WebView2 Runtime 的環境。
 
 ---
 
 ## 📥 安裝方式
 
 1. 前往本儲存庫的 [Releases](https://github.com/Weijie0418subact/mcu_student_system_fix-upgrade/releases) 頁面。
-2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.5.exe`。
+2. 下載最新版本的 `McuPortalHelper-Setup-v1.0.7-build10.exe`。
 3. 執行安裝檔並依精靈指示完成安裝即可（預設安裝至目前使用者的 `AppData\Local\Programs\McuPortalHelper`，無需系統管理員權限）。
 4. 首次開啟請點右上角「**設定**」輸入學號與密碼，儲存後即可自動登入並同步首頁概覽。
 
@@ -74,7 +83,7 @@ dotnet publish -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:Wi
 ```powershell
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\McuPortalHelper.iss
 ```
-輸出的安裝檔位於 `installer\output\McuPortalHelper-Setup-v1.0.5.exe`。
+輸出的安裝檔位於 `installer\output\McuPortalHelper-Setup-v1.0.7-build10.exe`。
 
 ---
 
