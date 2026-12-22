@@ -300,6 +300,7 @@ public sealed partial class MainWindow : Window
 
         core.NavigationStarting += (_, args) => OnNavigationStarting(ctx, args);
         core.NavigationCompleted += async (_, args) => await OnNavigationCompletedAsync(ctx, args);
+        core.FrameNavigationCompleted += async (_, _) => await OnFrameNavigationCompletedAsync(ctx);
         core.SourceChanged += (_, _) =>
         {
             if (GetSelectedTabContext() == ctx) UpdateActiveTabUi();
@@ -362,6 +363,9 @@ public sealed partial class MainWindow : Window
 
         var url = ctx.WebView.CoreWebView2.Source ?? string.Empty;
 
+        // Document-created scripts may run before the page DOM exists; reapply after navigation completes.
+        await ApplyThemeNowAsync(ctx, _settingsService.Current.StudentTheme);
+
         // If this tab was launched to initialize att_abs/index.asp?data=1, jump directly to requested attendance subpage
         if (!string.IsNullOrEmpty(ctx.PendingAttendanceTarget) &&
             url.Contains("/att_abs/index.asp", StringComparison.OrdinalIgnoreCase))
@@ -380,6 +384,14 @@ public sealed partial class MainWindow : Window
         else if (ctx.Portal == PortalKind.Moodle)
         {
             await TryAutoFillAndLoginMoodleAsync(ctx, forceManual: false);
+        }
+    }
+
+    private async Task OnFrameNavigationCompletedAsync(PortalTabContext ctx)
+    {
+        if (_settingsService.Current.StudentTheme != StudentThemeMode.Original)
+        {
+            await ApplyThemeNowAsync(ctx, _settingsService.Current.StudentTheme);
         }
     }
 
