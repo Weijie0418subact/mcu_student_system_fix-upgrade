@@ -26,21 +26,16 @@
                     <PasswordBox x:Name="StudentPassBox"
                                  Header="密碼"
                                  PlaceholderText="請輸入學生系統密碼" />
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="8">
                         <ToggleSwitch x:Name="StudentAutoFillSwitch"
                                       Header="自動填入帳密"
                                       OnContent="開啟"
                                       OffContent="關閉" />
                         <ToggleSwitch x:Name="StudentAutoLoginSwitch"
-                                      Grid.Column="1"
                                       Header="啟動自動登入"
                                       OnContent="開啟"
                                       OffContent="關閉" />
-                    </Grid>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
@@ -64,21 +59,16 @@
                                      Header="Moodle 密碼"
                                      PlaceholderText="請輸入 Moodle 密碼" />
                     </StackPanel>
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="8">
                         <ToggleSwitch x:Name="MoodleAutoFillSwitch"
                                       Header="自動填入帳密"
                                       OnContent="開啟"
                                       OffContent="關閉" />
                         <ToggleSwitch x:Name="MoodleAutoLoginSwitch"
-                                      Grid.Column="1"
                                       Header="啟動自動登入"
                                       OnContent="開啟"
                                       OffContent="關閉" />
-                    </Grid>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
@@ -88,33 +78,40 @@
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="14">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="🛠️ 錯誤自動修復與外觀偏好" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <StackPanel Spacing="12">
+                    <TextBlock Text="🛠️ 錯誤自動修復" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <ToggleSwitch x:Name="AutoFixCookieSwitch"
                                   Header="自動修復 Cookie / Session 錯誤（偵測到 Error_Msg.asp 或遺失 Session 時自動清除學生系統 Cookie 並重登）"
                                   OnContent="開啟"
                                   OffContent="關閉" />
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox x:Name="DefaultPortalCombo"
-                                  Header="啟動預設分頁"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBoxItem Content="🏠 首頁概覽 (Dashboard)" Tag="0" />
-                            <ComboBoxItem Content="🎓 學生資訊系統" Tag="1" />
-                            <ComboBoxItem Content="📚 Moodle 課程" Tag="2" />
-                        </ComboBox>
-                        <ComboBox x:Name="ThemeModeCombo"
-                                  Grid.Column="1"
-                                  Header="學生系統外觀主題（Moodle 維持原生）"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBoxItem Content="☀️ 現代淺色" Tag="0" />
-                            <ComboBoxItem Content="🌙 現代深色" Tag="1" />
-                            <ComboBoxItem Content="🏛️ 原始校網" Tag="2" />
-                        </ComboBox>
-                    </Grid>
+                    <ComboBox x:Name="DefaultPortalCombo"
+                              Header="啟動預設分頁"
+                              HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="🏠 首頁概覽 (Dashboard)" Tag="0" />
+                        <ComboBoxItem Content="🎓 學生資訊系統" Tag="1" />
+                        <ComboBoxItem Content="📚 Moodle 課程" Tag="2" />
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <!-- Appearance settings are kept here instead of the navigation bar. -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="🎨 學生系統外觀" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <ComboBox x:Name="ThemeModeCombo"
+                              Header="網頁顯示方式（Moodle 維持原生）"
+                              HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="✨ 現代淺色樣式" Tag="0" />
+                        <ComboBoxItem Content="🏛️ 顯示原始網頁" Tag="2" />
+                    </ComboBox>
+                    <TextBlock Text="深色模式暫時停用；可在此選擇現代淺色或恢復學校原始網頁。"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
@@ -134,6 +131,12 @@
                         Content="清除帳密"
                         Click="ClearCredentialsButton_Click" />
             </Grid>
+
+            <TextBlock Text="銘傳大學校園系統小幫手 v1.0.6 [build9]"
+                       Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,4" />
 
         </StackPanel>
     </ScrollViewer>

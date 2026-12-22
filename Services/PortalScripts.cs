@@ -388,6 +388,7 @@ public static class PortalScripts
                 const path = (doc.location && doc.location.pathname || '').toLowerCase();
                 if (!path.includes('/att_abs/')) return;
                 doc.body.classList.add('mcu-att-m3');
+                transformAttendanceHeader(doc);
 
                 // Hide the ugly Top.jpg banner row completely (no top-heavy banner!)
                 const topBanner = doc.querySelector('img[src*="top.jpg" i]');
@@ -490,6 +491,39 @@ public static class PortalScripts
                 }
             }
 
+            function transformAttendanceHeader(doc) {
+                const heading = '平時點名考勤系統';
+                const target = Array.from(doc.querySelectorAll('td, font, b, strong, span, div'))
+                    .filter(el => !el.closest('.mcu-att-user-header-wrap') && cleanLabel(el.textContent).includes(heading))
+                    .sort((a, b) => cleanLabel(a.textContent).length - cleanLabel(b.textContent).length)[0];
+                if (!target || target.querySelector('.mcu-att-user-header-wrap')) return;
+
+                const identity = cleanLabel(target.textContent).replace(heading, '').replace(/^[：:｜|\\-\\s]+/, '');
+                const wrapper = doc.createElement('div');
+                wrapper.className = 'mcu-att-user-header-wrap';
+
+                const header = doc.createElement('div');
+                header.className = 'm3-att-user-header';
+
+                const title = doc.createElement('div');
+                title.className = 'm3-att-user-header-title';
+                title.textContent = heading;
+                header.appendChild(title);
+
+                if (identity) {
+                    const user = doc.createElement('div');
+                    user.className = 'm3-att-user-identity';
+                    user.textContent = identity;
+                    header.appendChild(user);
+                }
+
+                const original = doc.createElement('div');
+                original.className = 'mcu-att-original-heading';
+                while (target.firstChild) original.appendChild(target.firstChild);
+                wrapper.append(header, original);
+                target.appendChild(wrapper);
+            }
+
             function transformScoreAndSchedulePages(doc) {
                 const host = (doc.location && doc.location.hostname || '').toLowerCase();
                 const path = (doc.location && doc.location.pathname || '').toLowerCase();
@@ -535,14 +569,32 @@ public static class PortalScripts
                     delete el.dataset.mcuReplaced;
                 });
                 doc.querySelectorAll('.m3-att-brand, .m3-att-nav-label, .m3-att-content-hdr, .m3-att-bento-grid, .m3-subpage-hdr, .m3-login-txt').forEach(el => el.remove());
+                doc.querySelectorAll('.mcu-att-user-header-wrap').forEach(wrapper => {
+                    const original = wrapper.querySelector('.mcu-att-original-heading');
+                    if (original) {
+                        const content = doc.createDocumentFragment();
+                        while (original.firstChild) content.appendChild(original.firstChild);
+                        wrapper.replaceWith(content);
+                    } else {
+                        wrapper.remove();
+                    }
+                });
                 doc.querySelectorAll('[data-mcu-bento]').forEach(el => delete el.dataset.mcuBento);
                 doc.body && doc.body.classList.remove('mcu-m3-home-active', 'mcu-att-m3', 'mcu-score-page', 'mcu-schedule-page');
+                doc.documentElement.removeAttribute('data-mcu-att-pending');
             }
 
             function runDomTransforms(doc) {
-                buildDefaultPortalRedesign(doc);
-                transformAttendancePages(doc);
-                transformScoreAndSchedulePages(doc);
+                const path = (doc.location && doc.location.pathname || '').toLowerCase();
+                try {
+                    buildDefaultPortalRedesign(doc);
+                    transformAttendancePages(doc);
+                    transformScoreAndSchedulePages(doc);
+                } finally {
+                    if (path.includes('/att_abs/')) {
+                        doc.documentElement.removeAttribute('data-mcu-att-pending');
+                    }
+                }
             }
 
             function applyToDocument(doc) {
@@ -550,6 +602,11 @@ public static class PortalScripts
                 try {
                     if (!isMcuStudentHost(doc.location && doc.location.hostname)) return;
                 } catch (_) { return; }
+
+                const path = (doc.location && doc.location.pathname || '').toLowerCase();
+                if (MODE !== 'original' && path.includes('/att_abs/')) {
+                    doc.documentElement.setAttribute('data-mcu-att-pending', '1');
+                }
 
                 const existing = doc.getElementById(STYLE_ID);
                 if (MODE === 'original') {
@@ -994,6 +1051,10 @@ public static class PortalScripts
             display: none !important;
         }
 
+        html[data-mcu-att-pending] body {
+            visibility: hidden !important;
+        }
+
         a { color: var(--m3-accent); text-decoration: none; transition: color 0.15s ease, background-color 0.15s ease; }
         a:hover { color: var(--m3-accent-hover); }
 
@@ -1398,6 +1459,37 @@ public static class PortalScripts
         }
         .m3-att-brand-title { font-size: 16px; font-weight: 700; color: #FFFFFF; }
         .m3-att-brand-sub { font-size: 11.5px; color: rgba(255,255,255,0.75); margin-top: 2px; }
+
+        .m3-att-user-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+            margin: 0 0 18px;
+            padding: 16px 20px;
+            background: linear-gradient(120deg, var(--m3-accent-soft), var(--m3-surface-alt));
+            border: 1px solid var(--m3-border);
+            border-left: 4px solid var(--m3-accent);
+            border-radius: 14px;
+            box-shadow: var(--m3-shadow);
+        }
+        .m3-att-user-header-title {
+            color: var(--m3-text);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+        .m3-att-user-identity {
+            padding: 7px 12px;
+            background: var(--m3-surface);
+            border: 1px solid var(--m3-border);
+            border-radius: 10px;
+            color: var(--m3-muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .mcu-att-original-heading { display: none !important; }
 
         body.mcu-att-m3 td[width="130"] table {
             width: 100% !important;

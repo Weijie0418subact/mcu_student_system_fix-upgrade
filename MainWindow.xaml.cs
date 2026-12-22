@@ -1009,6 +1009,11 @@ public sealed partial class MainWindow : Window
 
     private async Task SetThemeModeAsync(StudentThemeMode mode, bool save)
     {
+        if (mode != StudentThemeMode.Original)
+        {
+            mode = StudentThemeMode.Light;
+        }
+
         _settingsService.Current.StudentTheme = mode;
         if (save) await _settingsService.SaveAsync();
         SyncThemeUiFromSettings();
@@ -1023,23 +1028,13 @@ public sealed partial class MainWindow : Window
     private void SyncThemeUiFromSettings()
     {
         var mode = _settingsService.Current.StudentTheme;
-        RootGrid.RequestedTheme = mode switch
+        if (mode != StudentThemeMode.Original)
         {
-            StudentThemeMode.Dark => ElementTheme.Dark,
-            StudentThemeMode.Light => ElementTheme.Light,
-            _ => ElementTheme.Default
-        };
+            mode = StudentThemeMode.Light;
+            _settingsService.Current.StudentTheme = mode;
+        }
 
-        ThemeMenuLight.IsChecked = mode == StudentThemeMode.Light;
-        ThemeMenuDark.IsChecked = mode == StudentThemeMode.Dark;
-        ThemeMenuOriginal.IsChecked = mode == StudentThemeMode.Original;
-
-        TopThemeLabel.Text = mode switch
-        {
-            StudentThemeMode.Dark => "🌙 深色",
-            StudentThemeMode.Original => "🏛️ 原始",
-            _ => "☀️ 淺色"
-        };
+        RootGrid.RequestedTheme = ElementTheme.Light;
 
         UpdateTitleBarCaptionColors();
         DashboardControl.ReapplyThemeVisuals();
@@ -1180,29 +1175,6 @@ public sealed partial class MainWindow : Window
         ShowInfoBar("已清除 Moodle Cookie", "已清空 Moodle 獨立環境 Cookie 並重新登入（學生系統不受影響）。", InfoBarSeverity.Success);
         await Task.Delay(120);
         _moodleMainTab.WebView.CoreWebView2.Navigate(PortalScripts.MoodleHomeUrl);
-    }
-
-    private async void ThemeMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)?.Tag?.ToString();
-        var mode = tag switch
-        {
-            "1" => StudentThemeMode.Dark,
-            "2" => StudentThemeMode.Original,
-            _ => StudentThemeMode.Light
-        };
-        await SetThemeModeAsync(mode, save: true);
-    }
-
-    private async void TopThemeCycleButton_Click(object sender, RoutedEventArgs e)
-    {
-        var next = _settingsService.Current.StudentTheme switch
-        {
-            StudentThemeMode.Light => StudentThemeMode.Dark,
-            StudentThemeMode.Dark => StudentThemeMode.Original,
-            _ => StudentThemeMode.Light
-        };
-        await SetThemeModeAsync(next, save: true);
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e)
