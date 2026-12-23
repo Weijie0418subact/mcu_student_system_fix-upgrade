@@ -1,0 +1,83 @@
+name: iOS IPA (LiveContainer)
+
+on:
+  push:
+    tags:
+      - "ios-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    name: Build iOS IPA
+    runs-on: macos-26
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Prepare iOS App Icon and Launch Logo
+        run: |
+          set -euo pipefail
+          sips -s format png -z 1024 1024 Assets/AppIcon.png \
+            --out iOS/McuPortalHelperiOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png >/dev/null
+          sips -s format png -z 512 512 Assets/AppIcon.png \
+            --out iOS/McuPortalHelperiOS/Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png >/dev/null
+
+      - name: Generate Xcode project
+        working-directory: iOS
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned iOS Release app
+        run: |
+          xcodebuild -project iOS/McuPortalHelperiOS.xcodeproj \
+            -scheme McuPortalHelperiOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath iOS/build \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA for LiveContainer
+        run: |
+          set -euo pipefail
+          rm -rf dist/Payload dist/McuPortalHelper-iOS-1.0.0-build1.ipa
+          mkdir -p dist/Payload
+          cp -R iOS/build/Build/Products/Release-iphoneos/McuPortalHelper.app dist/Payload/
+          (cd dist && zip -r McuPortalHelper-iOS-1.0.0-build1.ipa Payload)
+          rm -rf dist/Payload
+          ls -lh dist/McuPortalHelper-iOS-1.0.0-build1.ipa
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa-1.0.0-build1
+          path: dist/McuPortalHelper-iOS-1.0.0-build1.ipa
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/ios-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/McuPortalHelper-iOS-1.0.0-build1.ipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "McuPortalHelper iOS 1.0.0 [build 1]" \
+            --notes "Native SwiftUI iOS app for LiveContainer / sideloading (iOS 17.0+). Inspired by PostLedger UI and theming: includes gradient dashboard Hero card, 8 vibrant theme presets + full ColorPicker + per-component custom colors, light/dark/system appearance modes, animated launch splash, daily & weekly timetable views, course & grade sync, isolated Student Portal & Moodle WebKit sessions with auto-login, Home button, sub-tab link opening, and zero App Extensions for full LiveContainer compatibility."
