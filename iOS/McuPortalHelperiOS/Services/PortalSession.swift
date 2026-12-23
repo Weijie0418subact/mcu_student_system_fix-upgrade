@@ -349,17 +349,20 @@ final class PortalSession: NSObject, ObservableObject {
             return {status: 'invalidCredentials', message: errEl.textContent.trim().slice(0, 120)};
           }
 
-          let userInput = document.querySelector('form#login input#username, form#login input[name="username"]');
-          let passInput = document.querySelector('form#login input#password, form#login input[name="password"]');
-          let submitBtn = document.querySelector('form#login button#loginbtn, form#login button[type="submit"]');
+          const queryFields = () => {
+            let userInput = document.querySelector('form#login input#username, form#login input[name="username"]');
+            let passInput = document.querySelector('form#login input#password, form#login input[name="password"]');
+            let submitBtn = document.querySelector('form#login button#loginbtn, form#login button[type="submit"]');
+            if (!userInput || !passInput) {
+              userInput = document.querySelector('form.navbar-form input#inputName, input#inputName[name="username"]');
+              passInput = document.querySelector('form.navbar-form input#inputPassword, input#inputPassword[name="password"]');
+              submitBtn = document.querySelector('form.navbar-form button#submit, form.navbar-form button[type="submit"]');
+            }
+            return {userInput, passInput, submitBtn};
+          };
 
-          if (!userInput || !passInput) {
-            userInput = document.querySelector('form.navbar-form input#inputName, input#inputName[name="username"]');
-            passInput = document.querySelector('form.navbar-form input#inputPassword, input#inputPassword[name="password"]');
-            submitBtn = document.querySelector('form.navbar-form button#submit, form.navbar-form button[type="submit"]');
-          }
-
-          if (!userInput || !passInput) {
+          const initial = queryFields();
+          if (!initial.userInput || !initial.passInput) {
             const loggedInMarker = document.querySelector('.usermenu .userbutton, a[href*="logout.php"], .usermenu');
             return {status: loggedInMarker ? 'loggedIn' : 'notLoginPage'};
           }
@@ -369,25 +372,71 @@ final class PortalSession: NSObject, ObservableObject {
           if (!\(autoFill ? "true" : "false")) return {status: 'autoFillDisabled'};
           if (\(didAttemptAutomaticLogin ? "true" : "false")) return {status: 'pending'};
 
-          userInput.value = \(userJSON);
-          userInput.dispatchEvent(new Event('input', {bubbles: true}));
-          userInput.dispatchEvent(new Event('change', {bubbles: true}));
+          const userValue = \(userJSON);
+          const passValue = \(passwordJSON);
+          const shouldFillPass = \(autoFillPassword ? "true" : "false");
+          const shouldSubmit = \(autoLogin ? "true" : "false") && shouldFillPass;
+          const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
 
-          if (\(autoFillPassword ? "true" : "false")) {
-            passInput.value = \(passwordJSON);
-            passInput.dispatchEvent(new Event('input', {bubbles: true}));
-            passInput.dispatchEvent(new Event('change', {bubbles: true}));
+          const setInputValue = (el, val) => {
+            if (!el) return;
+            if (nativeSetter) nativeSetter.call(el, val);
+            else el.value = val;
+            el.dispatchEvent(new Event('input', {bubbles: true}));
+            el.dispatchEvent(new Event('change', {bubbles: true}));
+          };
+
+          let userEditedPass = false;
+          const fillAll = () => {
+            const {userInput, passInput} = queryFields();
+            if (userInput && userInput.value !== userValue) {
+              setInputValue(userInput, userValue);
+            }
+            if (shouldFillPass && passInput && !userEditedPass && passInput.value !== passValue) {
+              setInputValue(passInput, passValue);
+              passInput.addEventListener('keydown', () => { userEditedPass = true; }, {once: true});
+            }
+            return queryFields();
+          };
+
+          // Moodle's core/togglesensitive asynchronously replaces #password via outerHTML,
+          // wiping any JS-assigned .value. Re-apply whenever the login form DOM mutates.
+          fillAll();
+          const form = initial.userInput.form || document.querySelector('form#login');
+          if (shouldFillPass && form && typeof MutationObserver !== 'undefined') {
+            const observer = new MutationObserver(() => { fillAll(); });
+            observer.observe(form, {childList: true, subtree: true});
+            setTimeout(() => observer.disconnect(), 4000);
+          }
+          if (shouldFillPass) {
+            [180, 450, 900, 1500].forEach(ms => setTimeout(() => fillAll(), ms));
           }
 
-          if (\(autoLogin ? "true" : "false") && \(autoFillPassword ? "true" : "false")) {
-            setTimeout(() => {
+          if (shouldSubmit) {
+            let submitted = false;
+            const trySubmit = (attempt) => {
+              if (submitted) return;
+              const {userInput, passInput, submitBtn} = fillAll();
+              const toggleReady = !!document.querySelector('.toggle-sensitive-btn');
+              if (!toggleReady && attempt < 6) {
+                setTimeout(() => trySubmit(attempt + 1), 150);
+                return;
+              }
+              if (!passInput || !passInput.value) {
+                if (attempt < 10) {
+                  setTimeout(() => trySubmit(attempt + 1), 150);
+                  return;
+                }
+              }
+              submitted = true;
               if (submitBtn) submitBtn.click();
-              else if (userInput.form) userInput.form.submit();
-            }, 150);
+              else if (userInput && userInput.form) userInput.form.submit();
+            };
+            setTimeout(() => trySubmit(0), 220);
             return {status: 'submitted'};
           }
 
-          return {status: \(autoFillPassword ? "'filled'" : "'usernameFilled'")};
+          return {status: shouldFillPass ? 'filled' : 'usernameFilled'};
         })()
         """
     }
