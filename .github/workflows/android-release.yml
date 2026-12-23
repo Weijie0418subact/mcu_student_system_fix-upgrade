@@ -1,0 +1,69 @@
+name: Android APK (AOS)
+
+on:
+  push:
+    tags:
+      - "aos-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare Android release keystore
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/mcu-portal-release.jks"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_FILE" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias mcuportal \
+            -storepass mcuportal2026 \
+            -keypass mcuportal2026 \
+            -dname "CN=McuPortalHelper, OU=Mobile, O=MCU, L=Taipei, ST=Taiwan, C=TW"
+          echo "MCU_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "MCU_KEYSTORE_PASSWORD=mcuportal2026" >> "$GITHUB_ENV"
+          echo "MCU_KEYSTORE_ALIAS=mcuportal" >> "$GITHUB_ENV"
+          echo "MCU_KEY_PASSWORD=mcuportal2026" >> "$GITHUB_ENV"
+
+      - name: Build signed Android Release APK
+        run: |
+          gradle -p android assembleRelease --stacktrace
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/McuPortalHelper-AOS-1.0.0-build1.apk
+          ls -lh dist/McuPortalHelper-AOS-1.0.0-build1.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-1.0.0-build1
+          path: dist/McuPortalHelper-AOS-1.0.0-build1.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/aos-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/McuPortalHelper-AOS-1.0.0-build1.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "McuPortalHelper Android 1.0.0 [build 1]" \
+            --notes "Native Jetpack Compose + Material 3 Android app (Android 8.0+ / API 26+). Includes PostLedger-inspired gradient Dashboard & 8 vibrant theme presets, auto-fit full-week timetable, mobile single-column Student Portal theme, Moodle togglesensitive-safe auto-login, Home button, and Error_Msg.asp auto-recovery."
