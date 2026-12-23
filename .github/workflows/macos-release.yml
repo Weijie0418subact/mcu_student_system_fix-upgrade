@@ -57,7 +57,7 @@ jobs:
             <key>CFBundleDisplayName</key><string>銘傳校務助手</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>1.0.1</string>
-            <key>CFBundleVersion</key><string>6</string>
+            <key>CFBundleVersion</key><string>7</string>
             <key>LSMinimumSystemVersion</key><string>14.0</string>
             <key>NSHighResolutionCapable</key><true/>
             <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
@@ -85,17 +85,17 @@ jobs:
           codesign --force --deep --sign - dist/McuPortalHelper.app
           lipo -info dist/McuPortalHelper.app/Contents/MacOS/McuPortalHelper
           ditto -c -k --sequesterRsrc --keepParent dist/McuPortalHelper.app \
-            dist/McuPortalHelper-macOS-1.0.1-build6-universal.zip
+            dist/McuPortalHelper-macOS-1.0.1-build7-universal.zip
           hdiutil create -volname "銘傳校務助手" -srcfolder dist/McuPortalHelper.app \
-            -ov -format UDZO dist/McuPortalHelper-macOS-1.0.1-build6-universal.dmg
+            -ov -format UDZO dist/McuPortalHelper-macOS-1.0.1-build7-universal.dmg
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: macos-universal-1.0.1-build6
+          name: macos-universal-1.0.1-build7
           path: |
-            dist/McuPortalHelper-macOS-1.0.1-build6-universal.zip
-            dist/McuPortalHelper-macOS-1.0.1-build6-universal.dmg
+            dist/McuPortalHelper-macOS-1.0.1-build7-universal.zip
+            dist/McuPortalHelper-macOS-1.0.1-build7-universal.dmg
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -104,8 +104,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/McuPortalHelper-macOS-1.0.1-build6-universal.zip \
-            dist/McuPortalHelper-macOS-1.0.1-build6-universal.dmg \
+            dist/McuPortalHelper-macOS-1.0.1-build7-universal.zip \
+            dist/McuPortalHelper-macOS-1.0.1-build7-universal.dmg \
             --repo "$GITHUB_REPOSITORY" \
-            --title "McuPortalHelper macOS 1.0.1 [build 6]" \
-            --notes "Native SwiftUI macOS app for Apple Silicon and Intel Macs. Includes Moodle auto-login reliability fixes, compact two-column dashboard layout, Apple HIG collapsible sidebar, URL bar Home button, and opening clicked links from pinned Student/Moodle tabs in new tabs. Requires macOS 14 or later. The app is ad-hoc signed and not notarized; Gatekeeper may require opening it via Finder's Open command."
+            --title "McuPortalHelper macOS 1.0.1 [build 7]" \
+            --notes "Native SwiftUI macOS app for Apple Silicon and Intel Macs. Aligns Moodle auto-login with the Windows login script (dedicated form#login and navbar-form support, fresh login token reload, and manual auto-login password fill), plus Apple HIG collapsible sidebar, URL bar Home button, new-tab link opening, and compact two-column dashboard layout. Requires macOS 14 or later."

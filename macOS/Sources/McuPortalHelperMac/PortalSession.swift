@@ -95,6 +95,11 @@ final class PortalSession: NSObject, ObservableObject {
         didAttemptAutomaticLogin = false
         loginFailed = false
         didNotifyAuthentication = false
+        if kind == .moodle,
+           webView.url?.absoluteString.localizedCaseInsensitiveContains("/login/") == true {
+            navigate(to: kind.homeURL)
+            return
+        }
         webView.reload()
     }
 
@@ -145,7 +150,7 @@ final class PortalSession: NSObject, ObservableObject {
         let hasPassword = !password.isEmpty
         let autoFill = force || defaults.bool(forKey: "\(kind.rawValue).autoFill")
         let autoFillPassword = kind == .moodle
-            ? defaults.bool(forKey: "moodle.autoFillPassword")
+            ? (force || defaults.bool(forKey: "moodle.autoFillPassword"))
             : autoFill
         let autoLogin = (force || defaults.bool(forKey: "\(kind.rawValue).autoLogin")) &&
             (!autoFillPassword || hasPassword)
@@ -161,7 +166,18 @@ final class PortalSession: NSObject, ObservableObject {
 
         let userJSON = Self.javascriptLiteral(username)
         let passwordJSON = Self.javascriptLiteral(password)
-        let script = """
+        let script = kind == .moodle
+            ? Self.buildMoodleLoginScript(
+                userJSON: userJSON,
+                passwordJSON: passwordJSON,
+                loginFailed: loginFailed && !force,
+                canFillCredentials: canFillCredentials,
+                autoFill: autoFill,
+                autoFillPassword: autoFillPassword,
+                autoLogin: autoLogin,
+                didAttemptAutomaticLogin: didAttemptAutomaticLogin
+            )
+            : """
         (() => {
           const errorText = (document.body?.innerText || '').slice(0, 2500);
           const credentialError = errorText.match(/帳號錯誤|密碼錯誤|密碼有誤|帳號有誤|帳號或密碼.{0,8}(錯誤|有誤)|查無此帳號|驗證失敗|登入失敗|登入無效|Invalid login/i);
@@ -276,6 +292,66 @@ final class PortalSession: NSObject, ObservableObject {
         case .moodle:
             return host == "moodle.mcu.edu.tw"
         }
+    }
+
+    private static func buildMoodleLoginScript(
+        userJSON: String,
+        passwordJSON: String,
+        loginFailed: Bool,
+        canFillCredentials: Bool,
+        autoFill: Bool,
+        autoFillPassword: Bool,
+        autoLogin: Bool,
+        didAttemptAutomaticLogin: Bool
+    ) -> String {
+        """
+        (() => {
+          const errEl = document.querySelector('.loginerrors .alert-danger, .loginerrors, #loginerrormessage');
+          if (errEl && errEl.textContent && errEl.textContent.trim().length > 0) {
+            return {status: 'invalidCredentials', message: errEl.textContent.trim().slice(0, 120)};
+          }
+
+          let userInput = document.querySelector('form#login input#username, form#login input[name="username"]');
+          let passInput = document.querySelector('form#login input#password, form#login input[name="password"]');
+          let submitBtn = document.querySelector('form#login button#loginbtn, form#login button[type="submit"]');
+
+          if (!userInput || !passInput) {
+            userInput = document.querySelector('form.navbar-form input#inputName, input#inputName[name="username"]');
+            passInput = document.querySelector('form.navbar-form input#inputPassword, input#inputPassword[name="password"]');
+            submitBtn = document.querySelector('form.navbar-form button#submit, form.navbar-form button[type="submit"]');
+          }
+
+          if (!userInput || !passInput) {
+            const loggedInMarker = document.querySelector('.usermenu .userbutton, a[href*="logout.php"], .usermenu');
+            return {status: loggedInMarker ? 'loggedIn' : 'notLoginPage'};
+          }
+
+          if (\(loginFailed ? "true" : "false")) return {status: 'loginFailed'};
+          if (!\(canFillCredentials ? "true" : "false")) return {status: 'missingCredentials'};
+          if (!\(autoFill ? "true" : "false")) return {status: 'autoFillDisabled'};
+          if (\(didAttemptAutomaticLogin ? "true" : "false")) return {status: 'pending'};
+
+          userInput.value = \(userJSON);
+          userInput.dispatchEvent(new Event('input', {bubbles: true}));
+          userInput.dispatchEvent(new Event('change', {bubbles: true}));
+
+          if (\(autoFillPassword ? "true" : "false")) {
+            passInput.value = \(passwordJSON);
+            passInput.dispatchEvent(new Event('input', {bubbles: true}));
+            passInput.dispatchEvent(new Event('change', {bubbles: true}));
+          }
+
+          if (\(autoLogin ? "true" : "false") && \(autoFillPassword ? "true" : "false")) {
+            setTimeout(() => {
+              if (submitBtn) submitBtn.click();
+              else if (userInput.form) userInput.form.submit();
+            }, 150);
+            return {status: 'submitted'};
+          }
+
+          return {status: \(autoFillPassword ? "'filled'" : "'usernameFilled'")};
+        })()
+        """
     }
 
     private static func javascriptLiteral(_ value: String) -> String {
