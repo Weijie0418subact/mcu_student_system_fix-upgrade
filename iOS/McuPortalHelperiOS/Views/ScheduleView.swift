@@ -240,7 +240,8 @@ struct ScheduleView: View {
                                 .font(.system(size: 10).monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
-                        .frame(width: 48, minHeight: 54)
+                        .frame(width: 48)
+                        .frame(minHeight: 54)
 
                         ForEach(visibleDays, id: \.self) { day in
                             let matches = slots.filter { $0.dayIndex == day && $0.periodCode == period }
@@ -263,7 +264,8 @@ struct ScheduleView: View {
                                     .background(themeManager.scheduleColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 }
                             }
-                            .frame(width: 88, minHeight: 54, alignment: .top)
+                            .frame(width: 88)
+                            .frame(minHeight: 54, alignment: .top)
                         }
                     }
                     .padding(.vertical, 3)
