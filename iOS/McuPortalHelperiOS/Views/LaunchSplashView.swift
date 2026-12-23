@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct LaunchSplashView: View {
     @Environment(ThemeManager.self) private var themeManager

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// PostLedger-inspired theme customization view allowing 8 vibrant presets,
 /// a full primary ColorPicker, and independent color overrides for buttons,
@@ -51,7 +52,7 @@ struct ThemeSettingsView: View {
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .stroke(isSelected ? Color(hex: preset.hex) : .clear, lineWidth: 1.5)
+                                    .stroke(isSelected ? Color(hex: preset.hex) : Color.clear, lineWidth: 1.5)
                             )
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         }

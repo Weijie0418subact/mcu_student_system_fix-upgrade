@@ -68,24 +68,28 @@ final class PortalSession: NSObject, ObservableObject {
         webView.uiDelegate = self
         pageTitle = kind.title
 
-        progressObservation = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] view, _ in
+        progressObservation = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] _, change in
+            let value = change.newValue ?? 0
             Task { @MainActor [weak self] in
-                self?.estimatedProgress = view.estimatedProgress
+                self?.estimatedProgress = value
             }
         }
-        canGoBackObservation = webView.observe(\.canGoBack, options: [.new]) { [weak self] view, _ in
+        canGoBackObservation = webView.observe(\.canGoBack, options: [.new]) { [weak self] _, change in
+            let value = change.newValue ?? false
             Task { @MainActor [weak self] in
-                self?.canGoBack = view.canGoBack
+                self?.canGoBack = value
             }
         }
-        canGoForwardObservation = webView.observe(\.canGoForward, options: [.new]) { [weak self] view, _ in
+        canGoForwardObservation = webView.observe(\.canGoForward, options: [.new]) { [weak self] _, change in
+            let value = change.newValue ?? false
             Task { @MainActor [weak self] in
-                self?.canGoForward = view.canGoForward
+                self?.canGoForward = value
             }
         }
-        titleObservation = webView.observe(\.title, options: [.new]) { [weak self] view, _ in
+        titleObservation = webView.observe(\.title, options: [.new]) { [weak self] _, change in
+            let title = change.newValue ?? nil
             Task { @MainActor [weak self] in
-                if let title = view.title, !title.isEmpty {
+                if let title, !title.isEmpty {
                     self?.pageTitle = title
                 }
             }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 struct PortalBrowserView: View {
@@ -16,7 +17,7 @@ struct PortalBrowserView: View {
     }
 
     private var activeTabID: String? {
-        get { kind == .student ? model.activeStudentTabID : model.activeMoodleTabID }
+        kind == .student ? model.activeStudentTabID : model.activeMoodleTabID
     }
 
     private var activeSession: PortalSession {
@@ -67,7 +68,7 @@ struct PortalBrowserView: View {
                             : Color(.secondarySystemGroupedBackground),
                             in: Capsule()
                         )
-                        .foregroundStyle(activeTabID == nil ? themeManager.primaryColor : .primary)
+                        .foregroundStyle(activeTabID == nil ? themeManager.primaryColor : Color.primary)
                 }
                 .buttonStyle(.plain)
 
@@ -102,7 +103,7 @@ struct PortalBrowserView: View {
                         : Color(.secondarySystemGroupedBackground),
                         in: Capsule()
                     )
-                    .foregroundStyle(isSelected ? themeManager.primaryColor : .primary)
+                    .foregroundStyle(isSelected ? themeManager.primaryColor : Color.primary)
                 }
             }
             .padding(.horizontal, 12)

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ScheduleView: View {
     @EnvironmentObject private var model: AppModel
@@ -139,7 +140,7 @@ struct ScheduleView: View {
                             : Color(.secondarySystemGroupedBackground),
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                         )
-                        .foregroundStyle(isSelected ? .white : .primary)
+                        .foregroundStyle(isSelected ? Color.white : Color.primary)
                     }
                     .buttonStyle(.plain)
                 }

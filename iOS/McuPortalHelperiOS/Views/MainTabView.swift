@@ -65,7 +65,7 @@ private struct NoticeBannerView: View {
         HStack(spacing: 10) {
             Image(systemName: notice.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(notice.isError ? .orange : .green)
+                .foregroundStyle(notice.isError ? Color.orange : Color.green)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(notice.title)

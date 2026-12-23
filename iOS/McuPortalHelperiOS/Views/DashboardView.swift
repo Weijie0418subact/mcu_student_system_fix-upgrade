@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct DashboardView: View {
     @EnvironmentObject private var model: AppModel
@@ -361,7 +362,7 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
             Text(value.isEmpty ? "—" : value)
                 .font(.caption.weight(highlight ? .bold : .medium).monospacedDigit())
-                .foregroundStyle(highlight && !value.isEmpty ? themeManager.scoreColor : .primary)
+                .foregroundStyle(highlight && !value.isEmpty ? themeManager.scoreColor : Color.primary)
         }
         .frame(maxWidth: .infinity)
     }
