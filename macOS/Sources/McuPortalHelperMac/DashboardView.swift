@@ -8,18 +8,25 @@ struct DashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
                 header
                 summary
-                todayCard
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        todayCard
+                        courseSection
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                    attendanceSection
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
                 scheduleSection
-                courseSection
                 scoreSection
-                attendanceSection
                 footer
             }
-            .padding(28)
-            .frame(maxWidth: 1180, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: 1020, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .background(DashboardPalette.canvas)
@@ -251,26 +258,26 @@ struct DashboardView: View {
     private var attendanceSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("點名考勤快速入口", subtitle: "八項考勤功能")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10),
-                                GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(AttendanceAction.allCases) { action in
                     Button {
                         model.select(action.destination)
                     } label: {
-                        VStack(alignment: .leading, spacing: 9) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Image(systemName: action.symbol)
                                 .font(.title3)
                                 .foregroundStyle(DashboardPalette.green)
                             Text(action.title)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(DashboardPalette.ink)
+                                .lineLimit(1)
                             Text(action.subtitle)
                                 .font(.caption)
                                 .foregroundStyle(DashboardPalette.muted)
-                                .lineLimit(2)
+                                .lineLimit(1)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 98, alignment: .leading)
-                        .padding(13)
+                        .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
+                        .padding(12)
                         .background(DashboardPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                         .overlay {
                             RoundedRectangle(cornerRadius: 14).strokeBorder(DashboardPalette.border, lineWidth: 1)

@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 final class PortalSession: NSObject, ObservableObject {
     let kind: PortalKind
+    let isPinned: Bool
     let webView: WKWebView
     let websiteDataStore: WKWebsiteDataStore
 
@@ -27,8 +28,9 @@ final class PortalSession: NSObject, ObservableObject {
     private var cookieRecoveryWindowStart = Date.distantPast
     private var cookieRecoveryCount = 0
 
-    init(kind: PortalKind) {
+    init(kind: PortalKind, isPinned: Bool = true) {
         self.kind = kind
+        self.isPinned = isPinned
         let configuration = WKWebViewConfiguration()
         websiteDataStore = WKWebsiteDataStore(forIdentifier: kind.profileID)
         configuration.websiteDataStore = websiteDataStore
@@ -83,6 +85,10 @@ final class PortalSession: NSObject, ObservableObject {
     func goForward() {
         guard webView.canGoForward else { return }
         webView.goForward()
+    }
+
+    func goHome() {
+        navigate(to: kind.homeURL)
     }
 
     func reload() {
@@ -141,7 +147,8 @@ final class PortalSession: NSObject, ObservableObject {
         let autoFillPassword = kind == .moodle
             ? defaults.bool(forKey: "moodle.autoFillPassword")
             : autoFill
-        let autoLogin = force || defaults.bool(forKey: "\(kind.rawValue).autoLogin")
+        let autoLogin = (force || defaults.bool(forKey: "\(kind.rawValue).autoLogin")) &&
+            (!autoFillPassword || hasPassword)
         let canFillCredentials = hasUsername &&
             (kind == .moodle && !autoFillPassword || hasPassword)
 
@@ -157,7 +164,7 @@ final class PortalSession: NSObject, ObservableObject {
         let script = """
         (() => {
           const errorText = (document.body?.innerText || '').slice(0, 2500);
-          const credentialError = errorText.match(/帳號錯誤|密碼錯誤|密碼有誤|帳號有誤|帳號或密碼.{0,8}(錯誤|有誤)|查無此帳號|驗證失敗|登入失敗/);
+          const credentialError = errorText.match(/帳號錯誤|密碼錯誤|密碼有誤|帳號有誤|帳號或密碼.{0,8}(錯誤|有誤)|查無此帳號|驗證失敗|登入失敗|登入無效|Invalid login/i);
           if (credentialError) return {status: 'invalidCredentials', message: credentialError[0]};
           const logout = document.querySelector('a[href*="Default_LogOut.asp" i], a[href*="logout.php"]');
           if (logout || document.querySelector('.usermenu .userbutton')) return {status: 'loggedIn'};
@@ -181,9 +188,12 @@ final class PortalSession: NSObject, ObservableObject {
           }
           if (\(autoLogin ? "true" : "false") && \(autoFillPassword ? "true" : "false")) {
             setTimeout(() => {
+              const submitButton = form.querySelector('#loginbtn, button[type="submit"], input[type="submit"]');
               if (typeof window.gosubmit === 'function') window.gosubmit();
-              else form.requestSubmit ? form.requestSubmit() : form.submit();
-            }, 120);
+              else if (submitButton) submitButton.click();
+              else if (form.requestSubmit) form.requestSubmit();
+              else form.submit();
+            }, 150);
             return {status: 'submitted'};
           }
           return {status: \(autoFillPassword ? "'filled'" : "'usernameFilled'")};
@@ -301,13 +311,31 @@ extension PortalSession: WKNavigationDelegate, WKUIDelegate {
                     )
                 )
             } else {
-                decisionHandler(.allow)
+                if isPinned,
+           navigationAction.navigationType == .linkActivated,
+           let url,
+           url.scheme?.lowercased() == "https",
+           Self.shouldOpenClickedLinkInNewTab(url, currentURL: webView.url) {
+            decisionHandler(.cancel)
+            onOpenNewTab?(url)
+            return
+        }
+        decisionHandler(.allow)
                 onNotice?(
                     "學生系統持續回報伺服器錯誤",
                     "短時間內已自動清除 Cookie 重試兩次仍失敗，請稍後再手動清除 Cookie。",
                     true
                 )
             }
+            return
+        }
+        if isPinned,
+           navigationAction.navigationType == .linkActivated,
+           let url,
+           url.scheme?.lowercased() == "https",
+           Self.shouldOpenClickedLinkInNewTab(url, currentURL: webView.url) {
+            decisionHandler(.cancel)
+            onOpenNewTab?(url)
             return
         }
         decisionHandler(.allow)
@@ -424,7 +452,22 @@ extension PortalSession: WKNavigationDelegate, WKUIDelegate {
 
     private static func isWrongCredentialMessage(_ message: String) -> Bool {
         ["密碼錯誤", "帳號錯誤", "密碼有誤", "帳號有誤", "帳號或密碼",
-         "查無此", "登入失敗", "驗證失敗", "鎖定"]
+         "查無此", "登入失敗", "登入無效", "驗證失敗", "鎖定", "Invalid login"]
             .contains { message.localizedCaseInsensitiveContains($0) }
+    }
+
+    private static func shouldOpenClickedLinkInNewTab(_ url: URL, currentURL: URL?) -> Bool {
+        let absolute = url.absoluteString
+        if ["Default_LogOut.asp", "logout.php", "login/index.php"]
+            .contains(where: { absolute.localizedCaseInsensitiveContains($0) }) {
+            return false
+        }
+        if let currentURL,
+           url.host == currentURL.host,
+           url.path == currentURL.path,
+           url.query == currentURL.query {
+            return false
+        }
+        return true
     }
 }

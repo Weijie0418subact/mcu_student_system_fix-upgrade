@@ -4,17 +4,23 @@ import WebKit
 
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var isAttendanceExpanded = false
 
     var body: some View {
         NavigationSplitView {
             List(selection: $model.selection) {
-                Section("校務") {
+                Section("總覽與系統") {
                     navigationRow(.dashboard)
                     navigationRow(.student)
                     navigationRow(.moodle)
                 }
 
-                Section("點名考勤") {
+                Section("學習資料") {
+                    navigationRow(.schedule)
+                    navigationRow(.grades)
+                }
+
+                Section("點名考勤", isExpanded: $isAttendanceExpanded) {
                     navigationRow(.attendance)
                     navigationRow(.regularLeave)
                     navigationRow(.advanceLeave)
@@ -25,22 +31,21 @@ struct ContentView: View {
                     navigationRow(.attendanceInput)
                     navigationRow(.attendanceNotices)
                 }
-
-                Section("學習資料") {
-                    navigationRow(.schedule)
-                    navigationRow(.grades)
-                }
             }
             .listStyle(.sidebar)
             .navigationTitle("銘傳校務")
-            .safeAreaInset(edge: .bottom) {
-                VStack(alignment: .leading, spacing: 8) {
-                    PortalStatusRow(title: "學生系統", session: model.studentSession)
-                    PortalStatusRow(title: "Moodle", session: model.moodleSession)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 225, max: 270)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 6) {
+                        PortalStatusRow(title: "學生系統", session: model.studentSession)
+                        PortalStatusRow(title: "Moodle", session: model.moodleSession)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(.regularMaterial)
+                .background(.bar)
             }
         } detail: {
             VStack(spacing: 0) {
@@ -113,9 +118,15 @@ struct ContentView: View {
     }
 
     private func navigationRow(_ destination: AppDestination) -> some View {
-        Label(destination.title, systemImage: destination.symbol)
-            .tag(destination)
-            .accessibilityLabel(destination.title)
+        Label {
+            Text(destination.title)
+                .lineLimit(1)
+        } icon: {
+            Image(systemName: destination.symbol)
+                .symbolRenderingMode(.hierarchical)
+        }
+        .tag(destination)
+        .accessibilityLabel(destination.title)
     }
 
     private func isActive(_ session: PortalSession) -> Bool {
@@ -253,6 +264,11 @@ private struct PortalBrowser: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .help("重新載入")
+
+                Button { session.goHome() } label: {
+                    Image(systemName: "house")
+                }
+                .help("回到\(session.kind.title)首頁")
 
                 TextField("輸入 HTTPS 網址", text: $address)
                     .textFieldStyle(.roundedBorder)

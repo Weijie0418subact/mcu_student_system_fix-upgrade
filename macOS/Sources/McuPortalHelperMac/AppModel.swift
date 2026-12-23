@@ -282,7 +282,7 @@ final class AppModel: ObservableObject {
             showNotice(title: "已封鎖不安全網址", message: "新分頁僅允許使用 HTTPS 連線。", isError: true)
             return
         }
-        let session = PortalSession(kind: kind)
+        let session = PortalSession(kind: kind, isPinned: false)
         session.onNotice = { [weak self] title, message, isError in
             self?.showNotice(title: title, message: message, isError: isError)
         }
@@ -317,9 +317,7 @@ final class AppModel: ObservableObject {
             showNotice(title: "無法開啟課程大綱", message: "課程連結不是受信任的銘傳校務網址。", isError: true)
             return
         }
-        select(.student)
-        lastOpenedSelection = .student
-        studentSession.navigate(to: url)
+        openNewBrowserTab(url, kind: .student)
     }
 
     func syncDashboard() {
