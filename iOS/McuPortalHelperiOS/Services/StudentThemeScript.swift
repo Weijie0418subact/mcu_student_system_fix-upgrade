@@ -16,107 +16,107 @@ enum StudentThemeScript {
         } catch (_) { return '#'; }
       };
 
+      if (!doc.querySelector('meta[name="viewport"]')) {
+        const meta = doc.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover';
+        (doc.head || doc.documentElement).appendChild(meta);
+      }
+
       if (!doc.getElementById(styleId)) {
         const style = doc.createElement('style');
         style.id = styleId;
         style.textContent = `
           :root {
             color-scheme: light !important;
-            --m3-bg:#f4f6f5; --m3-surface:#fff; --m3-surface-alt:#f8faf9;
-            --m3-hover:#ecf5f3; --m3-border:#e4eae8; --m3-border-strong:#cfdad6;
-            --m3-text:#182422; --m3-muted:#556864; --m3-accent:#0f766e;
-            --m3-accent-hover:#115e59; --m3-accent-soft:#e6f4f1;
-            --m3-hero:linear-gradient(135deg,#1e3d37 0%,#265148 56%,#1d3b4d 100%);
-            --m3-shadow:0 4px 20px rgba(15,38,34,.06);
-            font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif!important;
+            --m3-bg:#f2f4f3; --m3-surface:#fff; --m3-surface-alt:#f6f9f8;
+            --m3-hover:#e8f4f0; --m3-border:#e2e8e6; --m3-border-strong:#c9d6d2;
+            --m3-text:#162220; --m3-muted:#546763; --m3-accent:#157f63;
+            --m3-accent-hover:#0f634d; --m3-accent-soft:#e4f4ee;
+            --m3-hero:linear-gradient(135deg,#157f63 0%,#0f634d 58%,#174c5b 100%);
+            --m3-shadow:0 3px 14px rgba(15,38,34,.06);
+            font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif!important;
           }
+          * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
           html,body { background:var(--m3-bg)!important; background-image:none!important;
             color:var(--m3-text)!important; font-family:-apple-system,BlinkMacSystemFont,
-            "Helvetica Neue",sans-serif!important; font-size:14px!important; line-height:1.55!important;
-            margin:0!important; padding:16px 22px 32px!important; color-scheme:light!important; }
+            "SF Pro Text","Helvetica Neue",sans-serif!important; font-size:16px!important; line-height:1.55!important;
+            margin:0!important; padding:14px 14px 36px!important; color-scheme:light!important;
+            -webkit-text-size-adjust:100%!important; overflow-x:hidden!important; }
           body,table,td,th,div,span,p,a,font,input,select,textarea,button {
-            font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif!important; }
+            font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif!important; }
           a { color:var(--m3-accent); text-decoration:none; transition:color .15s,background .15s; }
-          a:hover { color:var(--m3-accent-hover); }
+          a:hover,a:active { color:var(--m3-accent-hover); }
           img[src*="spacer" i],.mcu-orig-hidden,.mcu-helper-hidden-img { display:none!important; }
           .mcu-m3-home-active > table#___01 { display:none!important; }
-          #mcu-m3-portal { max-width:1240px; margin:0 auto; display:flex; flex-direction:column; gap:18px; }
-          .m3-hero { position:relative; overflow:hidden; display:flex; align-items:center;
-            justify-content:space-between; gap:24px; padding:26px 30px; border-radius:22px;
-            color:white; background:var(--m3-hero); box-shadow:0 12px 32px rgba(0,0,0,.14); }
-          .m3-hero:after { content:""; position:absolute; top:-70px; right:-40px; width:280px;
-            height:280px; border-radius:50%; pointer-events:none;
-            background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%); }
-          .m3-hero-chip { display:inline-block; margin-bottom:10px; padding:4px 12px;
-            border-radius:999px; background:rgba(255,255,255,.15); color:rgba(255,255,255,.92);
-            font-size:11px; font-weight:700; letter-spacing:1.1px; }
-          .m3-hero h1 { margin:0; color:white!important; font-size:clamp(24px,3vw,34px);
-            line-height:1.2; font-weight:750; }
-          .m3-hero p { margin:8px 0 0; color:rgba(255,255,255,.76)!important; }
-          .m3-login-card { min-width:250px; padding:16px; border:1px solid rgba(255,255,255,.22);
-            border-radius:16px; background:rgba(255,255,255,.12); }
+          #mcu-m3-portal { max-width:680px; width:100%; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+          .m3-hero { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:stretch;
+            gap:14px; padding:22px 20px; border-radius:20px;
+            color:white; background:var(--m3-hero); box-shadow:0 8px 24px rgba(21,127,99,.22); }
+          .m3-hero:after { content:""; position:absolute; top:-60px; right:-40px; width:220px;
+            height:220px; border-radius:50%; pointer-events:none;
+            background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%); }
+          .m3-hero-chip { display:inline-block; margin-bottom:8px; padding:4px 11px;
+            border-radius:999px; background:rgba(255,255,255,.18); color:rgba(255,255,255,.95);
+            font-size:11px; font-weight:700; letter-spacing:1px; }
+          .m3-hero h1 { margin:0; color:white!important; font-size:26px!important;
+            line-height:1.25; font-weight:750; }
+          .m3-hero p { margin:6px 0 0; color:rgba(255,255,255,.85)!important; font-size:14px!important; }
+          .m3-login-card { width:100%; padding:16px; border:1px solid rgba(255,255,255,.24);
+            border-radius:16px; background:rgba(255,255,255,.14); }
           .m3-login-card form { display:grid; gap:10px; }
           .m3-login-card input[type="text"],.m3-login-card input[type="password"] {
-            box-sizing:border-box; width:100%; min-height:40px; padding:8px 12px;
-            border:1px solid rgba(255,255,255,.3); border-radius:10px;
-            background:white!important; color:#182422!important; }
+            box-sizing:border-box; width:100%; min-height:46px; padding:10px 14px; font-size:16px!important;
+            border:1px solid rgba(255,255,255,.35); border-radius:12px;
+            background:white!important; color:#162220!important; }
           .m3-login-submit { display:flex!important; justify-content:center; align-items:center;
-            min-height:40px; padding:7px 14px; border:0!important; border-radius:999px;
-            background:white!important; color:#0f5e56!important; font-weight:700; cursor:pointer; }
-          .m3-nav { display:flex; flex-wrap:wrap; gap:8px; padding:10px;
-            border:1px solid var(--m3-border); border-radius:16px; background:var(--m3-surface);
+            min-height:46px; padding:10px 16px; border:0!important; border-radius:12px; font-size:16px!important;
+            background:white!important; color:#0f634d!important; font-weight:700; cursor:pointer; }
+          .m3-nav { display:flex; flex-wrap:wrap; gap:8px; padding:12px;
+            border:1px solid var(--m3-border); border-radius:18px; background:var(--m3-surface);
             box-shadow:var(--m3-shadow); }
-          .m3-nav-group { position:relative; }
-          .m3-nav-trigger,.m3-nav-link { display:inline-flex; align-items:center; gap:7px;
-            min-height:36px; padding:7px 13px; border:0; border-radius:999px;
-            background:transparent; color:var(--m3-text); font-size:13px; font-weight:650; cursor:pointer; }
-          .m3-nav-trigger:hover,.m3-nav-link:hover { background:var(--m3-hover); color:var(--m3-accent); }
-          .m3-nav-menu { display:none; position:absolute; z-index:9999; top:calc(100% + 5px);
-            left:0; min-width:220px; max-height:65vh; overflow:auto; padding:7px;
-            border:1px solid var(--m3-border); border-radius:14px; background:#fff;
-            box-shadow:0 14px 36px rgba(15,38,34,.16); }
-          .m3-nav-group.is-open .m3-nav-menu { display:grid; }
-          .m3-nav-menu a { padding:9px 11px; border-radius:9px; color:var(--m3-text); }
-          .m3-nav-menu a:hover { background:var(--m3-hover); }
-          .m3-bento-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.9fr);
-            align-items:start; gap:18px; }
-          @media (max-width: 720px) {
-            html,body { padding:12px 12px 24px!important; }
-            .m3-hero { flex-direction:column; align-items:stretch; padding:20px 18px; gap:14px; }
-            .m3-bento-grid { grid-template-columns:1fr; }
-            .m3-myinfo-grid, .m3-service-grid { grid-template-columns:1fr; }
-          }
-          .m3-col-main,.m3-col-side { display:grid; align-content:start; gap:16px; }
-          .m3-card { min-width:0; overflow:hidden; padding:18px; border:1px solid var(--m3-border);
+          .m3-nav-group { position:relative; flex:1 1 calc(50% - 8px); min-width:130px; }
+          .m3-nav-trigger,.m3-nav-link { width:100%; display:inline-flex; align-items:center; justify-content:space-between;
+            gap:6px; min-height:42px; padding:9px 13px; border:1px solid var(--m3-border); border-radius:12px;
+            background:var(--m3-surface-alt); color:var(--m3-text); font-size:15px!important; font-weight:650; cursor:pointer; }
+          .m3-nav-group.is-open .m3-nav-trigger { background:var(--m3-accent-soft); border-color:var(--m3-accent); color:var(--m3-accent); }
+          .m3-nav-menu { display:none; margin-top:6px; padding:6px;
+            border:1px solid var(--m3-border); border-radius:12px; background:#fff;
+            box-shadow:0 8px 22px rgba(15,38,34,.1); }
+          .m3-nav-group.is-open { flex-basis:100%; }
+          .m3-nav-group.is-open .m3-nav-menu { display:grid; gap:4px; }
+          .m3-nav-menu a { padding:11px 12px; border-radius:10px; color:var(--m3-text); font-size:15px!important; }
+          .m3-nav-menu a:active,.m3-nav-menu a:hover { background:var(--m3-hover); color:var(--m3-accent); }
+          .m3-bento-grid { display:flex; flex-direction:column; gap:14px; }
+          .m3-col-main,.m3-col-side { display:flex; flex-direction:column; gap:14px; }
+          .m3-card { width:100%; min-width:0; overflow:hidden; padding:18px 16px; border:1px solid var(--m3-border);
             border-radius:18px; background:var(--m3-surface); box-shadow:var(--m3-shadow); }
           .m3-card-subtle { background:var(--m3-surface-alt); }
           .m3-card-hdr { display:flex; align-items:center; gap:9px; margin-bottom:13px; }
-          .m3-card-hdr h2 { flex:1; margin:0; color:var(--m3-text)!important; font-size:16px; }
-          .m3-card-icon { font-size:19px; }
-          .m3-pill { padding:4px 9px; border-radius:999px; background:var(--m3-accent-soft);
-            color:var(--m3-accent); font-size:11px; font-weight:700; }
-          .m3-notice-list,.m3-course-list,.m3-myinfo-grid { display:grid; gap:7px; }
+          .m3-card-hdr h2 { flex:1; margin:0; color:var(--m3-text)!important; font-size:18px!important; font-weight:700; }
+          .m3-card-icon { font-size:20px; }
+          .m3-pill { padding:4px 11px; border-radius:999px; background:var(--m3-accent-soft);
+            color:var(--m3-accent); font-size:13px!important; font-weight:700; }
+          .m3-notice-list,.m3-course-list,.m3-myinfo-grid { display:flex; flex-direction:column; gap:9px; }
           .m3-notice-link,.m3-course-row,.m3-myinfo-item { display:flex; align-items:center; gap:10px;
-            min-width:0; padding:9px 10px; border-radius:10px; background:var(--m3-surface-alt);
-            color:var(--m3-text); }
-          .m3-notice-link:hover,.m3-course-row:hover,.m3-myinfo-item:hover { background:var(--m3-hover); }
-          .m3-notice-link span:last-child,.m3-course-name { min-width:0; overflow:hidden;
-            text-overflow:ellipsis; white-space:nowrap; }
+            min-width:0; min-height:46px; padding:12px 13px; border-radius:12px; background:var(--m3-surface-alt);
+            color:var(--m3-text); font-size:15.5px!important; line-height:1.45; }
+          .m3-notice-link:active,.m3-course-row:active,.m3-myinfo-item:active { background:var(--m3-hover); }
+          .m3-notice-link span:last-child { min-width:0; flex:1; word-break:break-word; }
+          .m3-course-name { min-width:0; flex:1; font-weight:650; font-size:16px!important; }
           .m3-course-row { border:1px solid transparent; }
-          .m3-class-tag { min-width:74px; color:var(--m3-muted); font-size:11px; font-weight:700; }
-          .m3-course-name { flex:1; font-weight:650; }
-          .m3-course-emoji { font-size:15px; }
-          .m3-legend-bar { margin-top:10px; color:var(--m3-muted); font-size:11px; }
-          .m3-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
-          .m3-tile { display:flex; align-items:center; gap:10px; min-height:54px;
-            padding:10px 12px; border:1px solid var(--m3-border); border-radius:13px;
-            background:var(--m3-surface-alt); color:var(--m3-text); font-weight:650; }
-          .m3-tile:hover { border-color:#9fc8be; background:var(--m3-hover); }
-          .m3-tile-icon { font-size:19px; }
-          .m3-chips-wrap { display:flex; flex-wrap:wrap; gap:7px; }
-          .m3-chip-link { padding:7px 11px; border:1px solid var(--m3-border);
-            border-radius:999px; background:var(--m3-surface-alt); font-size:12px; }
-          .m3-myinfo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+          .m3-class-tag { min-width:60px; color:var(--m3-muted); font-size:13px!important; font-weight:700; }
+          .m3-course-emoji { font-size:18px; }
+          .m3-legend-bar { margin-top:12px; color:var(--m3-muted); font-size:13px!important; }
+          .m3-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+          .m3-tile { display:flex; align-items:center; gap:10px; min-height:52px;
+            padding:12px 13px; border:1px solid var(--m3-border); border-radius:14px;
+            background:var(--m3-surface-alt); color:var(--m3-text); font-size:15px!important; font-weight:650; }
+          .m3-tile:active { border-color:var(--m3-accent); background:var(--m3-hover); }
+          .m3-tile-icon { font-size:20px; }
+          .m3-chips-wrap { display:flex; flex-wrap:wrap; gap:9px; }
+          .m3-chip-link { padding:10px 14px; border:1px solid var(--m3-border);
+            border-radius:999px; background:var(--m3-surface-alt); font-size:14.5px!important; font-weight:600; }
           .mcu-att-m3 { background:#f4f6f5!important; }
           .mcu-att-hidden-banner { display:none!important; }
           body.mcu-att-m3 { padding:16px 20px 30px!important; }

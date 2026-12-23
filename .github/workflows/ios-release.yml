@@ -57,18 +57,18 @@ jobs:
       - name: Package IPA for LiveContainer
         run: |
           set -euo pipefail
-          rm -rf dist/Payload dist/McuPortalHelper-iOS-1.0.0-build2.ipa
+          rm -rf dist/Payload dist/McuPortalHelper-iOS-1.0.0-build3.ipa
           mkdir -p dist/Payload
           cp -R iOS/build/Build/Products/Release-iphoneos/McuPortalHelper.app dist/Payload/
-          (cd dist && zip -r McuPortalHelper-iOS-1.0.0-build2.ipa Payload)
+          (cd dist && zip -r McuPortalHelper-iOS-1.0.0-build3.ipa Payload)
           rm -rf dist/Payload
-          ls -lh dist/McuPortalHelper-iOS-1.0.0-build2.ipa
+          ls -lh dist/McuPortalHelper-iOS-1.0.0-build3.ipa
 
       - name: Upload iOS IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ios-ipa-1.0.0-build2
-          path: dist/McuPortalHelper-iOS-1.0.0-build2.ipa
+          name: ios-ipa-1.0.0-build3
+          path: dist/McuPortalHelper-iOS-1.0.0-build3.ipa
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/McuPortalHelper-iOS-1.0.0-build2.ipa \
+            dist/McuPortalHelper-iOS-1.0.0-build3.ipa \
             --repo "$GITHUB_REPOSITORY" \
-            --title "McuPortalHelper iOS 1.0.0 [build 2]" \
-            --notes "Fixes Moodle auto-fill password being wiped by Moodle's core/togglesensitive async outerHTML replacement. Uses MutationObserver + post-replacement re-fill before submitting so both password autofill and auto-login work reliably in LiveContainer / iOS."
+            --title "McuPortalHelper iOS 1.0.0 [build 3]" \
+            --notes "Mobile-first Student Portal redesign (injects viewport meta, single-column layout, larger touch-friendly typography, inline expandable menus) and auto-fit weekly timetable that scales to fit the full week on screen without horizontal scrolling."

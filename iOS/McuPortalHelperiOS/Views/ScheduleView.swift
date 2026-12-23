@@ -216,65 +216,94 @@ struct ScheduleView: View {
     }
 
     private var weeklyGridView: some View {
-        ScrollView([.vertical, .horizontal]) {
-            VStack(spacing: 0) {
-                HStack(spacing: 4) {
-                    Text("節次")
-                        .frame(width: 48)
-                    ForEach(visibleDays, id: \.self) { day in
-                        Text(SchedulePeriod.dayNames[day])
-                            .frame(width: 88)
-                    }
-                }
-                .font(.caption.weight(.bold))
-                .foregroundStyle(themeManager.scheduleColor)
-                .padding(.vertical, 10)
-                .background(themeManager.scheduleColor.opacity(0.12))
+        GeometryReader { geo in
+            let dayCount = max(1, visibleDays.count)
+            let horizontalInset: CGFloat = 10
+            let timeColWidth: CGFloat = dayCount >= 6 ? 32 : 36
+            let spacing: CGFloat = 3
+            let innerPadding: CGFloat = 6
+            let availableForDays = max(
+                160,
+                geo.size.width - (horizontalInset * 2) - (innerPadding * 2) - timeColWidth - (spacing * CGFloat(dayCount))
+            )
+            let dayColWidth = floor(availableForDays / CGFloat(dayCount))
+            let rowMinHeight: CGFloat = dayCount >= 6 ? 44 : 48
 
-                ForEach(visiblePeriods, id: \.self) { period in
-                    HStack(alignment: .top, spacing: 4) {
-                        VStack(spacing: 2) {
-                            Text(period)
-                                .font(.caption2.weight(.bold))
-                            Text(SchedulePeriod.title(for: period))
-                                .font(.system(size: 10).monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(width: 48)
-                        .frame(minHeight: 54)
-
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    HStack(spacing: spacing) {
+                        Text("節")
+                            .frame(width: timeColWidth)
                         ForEach(visibleDays, id: \.self) { day in
-                            let matches = slots.filter { $0.dayIndex == day && $0.periodCode == period }
-                            VStack(spacing: 3) {
-                                ForEach(matches) { slot in
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(slot.courseName)
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundStyle(.primary)
-                                            .lineLimit(2)
-                                        if !slot.room.isEmpty {
-                                            Text(slot.room)
-                                                .font(.system(size: 9))
-                                                .foregroundStyle(.secondary)
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .topLeading)
-                                    .padding(5)
-                                    .background(themeManager.scheduleColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                }
-                            }
-                            .frame(width: 88)
-                            .frame(minHeight: 54, alignment: .top)
+                            Text(SchedulePeriod.dayNames[day])
+                                .frame(width: dayColWidth)
                         }
                     }
-                    .padding(.vertical, 3)
-                    Divider()
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(themeManager.scheduleColor)
+                    .padding(.horizontal, innerPadding)
+                    .padding(.vertical, 9)
+                    .background(themeManager.scheduleColor.opacity(0.14))
+
+                    ForEach(visiblePeriods, id: \.self) { period in
+                        HStack(alignment: .top, spacing: spacing) {
+                            VStack(spacing: 1) {
+                                Text(period)
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(.primary)
+                                Text(SchedulePeriod.title(for: period))
+                                    .font(.system(size: 8.5).monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .minimumScaleFactor(0.75)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: timeColWidth)
+                            .frame(minHeight: rowMinHeight)
+
+                            ForEach(visibleDays, id: \.self) { day in
+                                let matches = slots.filter { $0.dayIndex == day && $0.periodCode == period }
+                                VStack(spacing: 2) {
+                                    ForEach(matches) { slot in
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(slot.courseName)
+                                                .font(.system(size: dayCount >= 6 ? 9.5 : 10.5, weight: .semibold))
+                                                .foregroundStyle(.primary)
+                                                .lineLimit(2)
+                                                .minimumScaleFactor(0.75)
+                                            if !slot.room.isEmpty {
+                                                Text(slot.room)
+                                                    .font(.system(size: 8.5))
+                                                    .foregroundStyle(.secondary)
+                                                    .lineLimit(1)
+                                                    .minimumScaleFactor(0.75)
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, minHeight: rowMinHeight - 4, alignment: .topLeading)
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 4)
+                                        .background(
+                                            themeManager.scheduleColor.opacity(0.15),
+                                            in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        )
+                                    }
+                                }
+                                .frame(width: dayColWidth)
+                                .frame(minHeight: rowMinHeight, alignment: .top)
+                            }
+                        }
+                        .padding(.horizontal, innerPadding)
+                        .padding(.vertical, 3)
+                        Divider()
+                    }
                 }
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.horizontal, horizontalInset)
+                .padding(.bottom, 16)
             }
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .padding()
+            .refreshable {
+                await model.dashboardSync.syncNow()
+            }
         }
     }
 }
